@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { request, settings } from "../lib/api";
 import { configGroups, configFields } from "../modules/settings";
-import { Form } from "../components/Form";
+import { Form, initialValues, serializeValues } from "../components/Form";
 import { Button } from "../components/ui/button";
 import { Notice, Loading, ErrorState } from "../components/Feedback";
 import { errorMessage } from "../lib/utils";
@@ -21,6 +21,7 @@ const groupPaths: Record<string, string> = {
     subscribe_template: "/subscribe-template",
 };
 export default function Settings() {
+    const qc = useQueryClient();
     const location = useLocation(),
         navigate = useNavigate(),
         suffix = location.pathname.slice("/config/system".length).toLowerCase(),
@@ -192,10 +193,20 @@ export default function Settings() {
                                             : fields
                                     }
                                     seed={values}
-                                    autoSave
+                                    successMessage="已保存"
                                     submitLabel="保存设置"
                                     onSubmit={async (v) => {
-                                        await request("config/save", v, "post");
+                                        const baseline = serializeValues(fields, initialValues(fields, values));
+                                        const changes = Object.fromEntries(Object.entries(v).filter(
+                                            ([key, value]) => JSON.stringify(value) !== JSON.stringify(baseline[key]),
+                                        ));
+                                        if (!Object.keys(changes).length) return;
+                                        await request("config/save", changes, "post");
+                                        await qc.cancelQueries({ queryKey: ["settings", group] });
+                                        qc.setQueryData(["settings", group], (previous: any) => ({
+                                            ...previous,
+                                            data: { ...previous?.data, [group]: { ...previous?.data?.[group], ...changes } },
+                                        }));
                                         if (
                                             v.secure_path &&
                                             v.secure_path !==

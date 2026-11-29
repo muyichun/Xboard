@@ -1228,6 +1228,7 @@ async def settings(d):
                 await widget.select_option(val)
             else:
                 await widget.fill(val)
+            await d.click("保存设置")
         assert (await result.value).ok, (group, key)
         new = (await d.api("config/fetch?key=" + group))[group][key]
         assert bool(new) != bool(config[key]) if val is None else str(new) == val, (
@@ -1274,6 +1275,7 @@ async def settings(d):
                 await editor.click()
                 await p.keyboard.press("Control+a")
                 await p.keyboard.press("Control+v")
+            await d.click("保存设置")
         assert (await result.value).ok, key
         stored = (await d.api("config/fetch?key=subscribe_template"))[
             "subscribe_template"
@@ -1302,7 +1304,8 @@ async def settings(d):
 @scenario
 async def settings_actions(d):
     await d.go("config/system/server")
-    await request_click(d, "随机生成", "config/save")
+    await d.click("随机生成")
+    await request_click(d, "保存设置", "config/save")
     key = await d.p.locator("#field-server_token").input_value()
     assert re.fullmatch(r"[0-9a-f]{32}", key)
     assert (await d.api("config/fetch?key=server"))["server"]["server_token"] == key
@@ -1314,6 +1317,7 @@ async def settings_actions(d):
             lambda r: r.url.endswith("/config/save")
         ) as result:
             await toggle.click()
+            await d.click("保存设置")
         assert (await result.value).ok
         assert (await d.api("config/fetch?key=safe"))["safe"][
             "captcha_enable"
@@ -1323,6 +1327,7 @@ async def settings_actions(d):
                 lambda r: r.url.endswith("/config/save")
             ) as result:
                 await d.p.locator("#field-captcha_type").select_option("turnstile")
+                await d.click("保存设置")
             assert (await result.value).ok
             assert (await d.api("config/fetch?key=safe"))["safe"][
                 "captcha_type"

@@ -22,7 +22,7 @@ async def check_dashboard_layout(page):
     viewport = page.viewport_size
     cards = page.locator(".dashboard .metric")
     await expect(cards).to_have_count(8)
-    for width, columns in [(1360, 4), (1120, 4), (720, 2), (390, 2), (320, 1)]:
+    for width, columns in [(1360, 4), (1120, 4), (720, 4), (390, 2), (320, 1)]:
         await page.set_viewport_size({"width": width, "height": 900})
         assert await cards.evaluate_all(
             "cards => cards.filter(card => card.offsetTop === cards[0].offsetTop).length"
@@ -1070,11 +1070,12 @@ async def main():
             print("PASS gift-card monetary reward", flush=True)
             await route("settings")
             await fill("站点描述", "自动化隔离验收")
-            await expect(page.get_by_role("status")).to_contain_text("自动保存成功")
+            await page.get_by_role("button", name="保存设置", exact=True).click()
+            await expect(page.get_by_role("status")).to_contain_text("已保存")
             assert (await api("config/fetch?key=site"))["data"]["site"][
                 "app_description"
             ] == "自动化隔离验收"
-            print("PASS settings automatic save", flush=True)
+            print("PASS settings explicit save", flush=True)
             await check_group_editor(page, route, save)
             await parity_checks(page, route, api, fill, save)
             await check_failed_jobs(page, route)

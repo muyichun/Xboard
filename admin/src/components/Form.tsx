@@ -122,7 +122,7 @@ export function Form({
     children,
     afterFields,
     onDraft,
-    autoSave = false,
+    successMessage,
 }: {
     fields: Field[];
     seed?: Row;
@@ -132,7 +132,7 @@ export function Form({
     children?: React.ReactNode;
     afterFields?: React.ReactNode;
     onDraft?: (v: Row) => void;
-    autoSave?: boolean;
+    successMessage?: string;
 }) {
     const [error, setError] = useState("");
     const schema = useMemo(
@@ -230,12 +230,9 @@ export function Form({
     const lastDraft = useRef("");
     const onDraftRef = useRef(onDraft);
     onDraftRef.current = onDraft;
-    const saveRef = useRef(onSubmit);
-    saveRef.current = onSubmit;
-    const lastSaved = useRef(JSON.stringify(values));
     const saving = useRef(false);
-    const [saveStatus, setSaveStatus] = useState(""),
-        [saveTick, setSaveTick] = useState(0);
+    const [submitting, setSubmitting] = useState(false);
+    const [savedSignature, setSavedSignature] = useState<string | null>(null);
     const signature = JSON.stringify(values);
     useEffect(() => {
         if (signature !== lastDraft.current) {
@@ -243,32 +240,6 @@ export function Form({
             onDraftRef.current?.(values);
         }
     }, [signature]);
-    useEffect(() => {
-        if (!autoSave || signature === lastSaved.current) return;
-        setSaveStatus("等待保存");
-        const timer = setTimeout(async () => {
-            if (saving.current) return;
-            if (!(await form.trigger())) return;
-            saving.current = true;
-            setSaveStatus("保存中...");
-            setError("");
-            try {
-                await saveRef.current(
-                    serializeValues(fields, JSON.parse(signature)),
-                );
-                lastSaved.current = signature;
-                setSaveStatus("自动保存成功");
-            } catch (e) {
-                setError(errorMessage(e));
-                setSaveStatus("保存失败，请点击保存重试");
-                lastSaved.current = signature;
-            } finally {
-                saving.current = false;
-                setSaveTick((n) => n + 1);
-            }
-        }, 1500);
-        return () => clearTimeout(timer);
-    }, [signature, autoSave, saveTick]);
     const visibleFields = fields.filter(
         (field) => !field.show || field.show(values),
     );
@@ -278,9 +249,15 @@ export function Form({
     return (
         <form
             onSubmit={form.handleSubmit(async (v) => {
+                if (saving.current) return;
+                saving.current = true;
+                setSubmitting(true);
+                setSavedSignature(null);
                 setError("");
+                const submittedSignature = JSON.stringify(v);
                 try {
                     await onSubmit(serializeValues(fields, v));
+                    setSavedSignature(submittedSignature);
                 } catch (e) {
                     const server = (e as any)?.response?.data?.errors;
                     if (server)
@@ -292,17 +269,15 @@ export function Form({
                             }),
                         );
                     setError(errorMessage(e));
+                } finally {
+                    saving.current = false;
+                    setSubmitting(false);
                 }
             })}
             className="edit-form"
         >
             <div className="form-body">
                 <Notice message={error} error />
-                {autoSave && (
-                    <div className="autosave-status" role="status">
-                        {saveStatus || "修改后自动保存"}
-                    </div>
-                )}
                 {children}
                 {groups.map((group) => (
                     <section className="field-group" key={group}>
@@ -729,9 +704,13 @@ export function Form({
                         取消
                     </Button>
                 )}
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting ? "正在提交…" : submitLabel}
+                <Button type="submit" disabled={submitting || form.formState.isSubmitting}
+                    aria-busy={submitting || undefined}>
+                    {submitting || form.formState.isSubmitting ? "正在保存…" : submitLabel}
                 </Button>
+                {successMessage && savedSignature === signature && !submitting && (
+                    <span className="form-save-result" role="status">{successMessage}</span>
+                )}
             </footer>
         </form>
     );

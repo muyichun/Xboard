@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 
 export default function VisibilitySwitch({
     visible,
@@ -15,7 +15,7 @@ export default function VisibilitySwitch({
     disabled?: boolean;
     pending?: boolean;
 }) {
-    const Icon = visible ? Eye : EyeOff;
+    const Icon = pending ? LoaderCircle : visible ? Eye : EyeOff;
     return (
         <button
             id={id}
@@ -29,7 +29,7 @@ export default function VisibilitySwitch({
             onClick={pending ? undefined : onChange}
             disabled={disabled}
         >
-            <Icon size={17} aria-hidden="true" />
+            <Icon className={pending ? "saving-icon" : undefined} size={17} aria-hidden="true" />
         </button>
     );
 }

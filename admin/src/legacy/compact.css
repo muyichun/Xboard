@@ -111,6 +111,18 @@
 .dialog-header p { margin-top: 4px; }
 .form-body { padding: 12px 16px; }
 .form-footer { padding: 10px 16px; }
+.settings-panel .form-footer {
+    justify-content: flex-start;
+    align-items: center;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+}
+.settings-panel .field-group:last-child { border-bottom: 0; }
+.form-save-result { font-size: 12px; color: var(--metric-green); }
+@media (prefers-reduced-motion: no-preference) {
+    .saving-icon { animation: spin 0.8s linear infinite; }
+}
 .tabs { margin-bottom: 12px; }
 .tabs button { padding: 5px 10px; font-size: 13px; }
 .traffic-table th,

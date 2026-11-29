@@ -15,9 +15,9 @@ export function useRowToggle(
 ) {
     const client = useQueryClient();
     const mutationKey = ["row-toggle", scope];
-    const pendingIds = useMutationState({
+    const pendingChanges = useMutationState({
         filters: { mutationKey, status: "pending" },
-        select: (mutation) => (mutation.state.variables as Change).id,
+        select: (mutation) => mutation.state.variables as Change,
     });
     const { mutate } = useMutation({
         mutationKey,
@@ -42,5 +42,9 @@ export function useRowToggle(
         setError("");
         mutate({ id, field, value });
     }
-    return { pendingIds: new Set(pendingIds), toggle };
+    return {
+        pendingIds: new Set(pendingChanges.map((change) => change.id)),
+        pendingChanges,
+        toggle,
+    };
 }

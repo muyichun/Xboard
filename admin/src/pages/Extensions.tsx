@@ -121,11 +121,13 @@ export default function Extensions({
                 .filter(Boolean),
         );
     };
-    const { toggle, pendingIds } = useRowToggle(
+    const { toggle, pendingIds, pendingChanges } = useRowToggle(
         "payments",
         async ({ id, value }) => {
-            await request("payment/show", { id, enable: value }, "post");
             const queryKey = ["extensions", "payments"];
+            await qc.cancelQueries({ queryKey });
+            await request("payment/show", { id, enable: value }, "post");
+            await qc.cancelQueries({ queryKey });
             qc.setQueryData<{ data: Row[] }>(
                 queryKey,
                 (previous) =>
@@ -136,7 +138,7 @@ export default function Extensions({
                         ),
                     },
             );
-            await qc.invalidateQueries({ queryKey });
+            void qc.invalidateQueries({ queryKey });
         },
         setError,
     );
@@ -483,7 +485,7 @@ export default function Extensions({
                         renderCell={(row, c) =>
                             c.key === "enable" ? (
                                 <Switch
-                                    value={row.enable}
+                                    value={pendingChanges.find((change) => change.id === row.id)?.value ?? row.enable}
                                     pending={pendingIds.has(row.id)}
                                     label={`启用支付 ${row.name}`}
                                     onChange={() => toggle(row, "enable")}

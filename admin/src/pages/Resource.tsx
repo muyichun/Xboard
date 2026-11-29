@@ -386,9 +386,11 @@ export default function Resource({
             setBusy(false);
         }
     }
-    const { toggle, pendingIds } = useRowToggle(
+    const { toggle, pendingIds, pendingChanges } = useRowToggle(
         m.id,
         async ({ id, field, value }) => {
+            const queryKey = ["resource", m.id];
+            await qc.cancelQueries({ queryKey });
             const endpoint: Record<string, string> = {
                 plans: "plan/update",
                 nodes: "server/manage/update",
@@ -405,13 +407,28 @@ export default function Resource({
             } else {
                 await request(endpoint[m.id], { id, [field]: value }, "post");
             }
-            await Promise.all([
-                qc.invalidateQueries({ queryKey: ["resource", m.id] }),
-                qc.invalidateQueries({ queryKey: ["dashboard"] }),
-            ]);
+            await qc.cancelQueries({ queryKey });
+            const patch = (data: any): any => {
+                if (Array.isArray(data))
+                    return data.map((row) => row.id === id
+                        ? { ...row, [field]: m.id === "gift-codes" ? (value ? 0 : 3) : value }
+                        : row);
+                return data?.data ? { ...data, data: patch(data.data) } : data;
+            };
+            qc.setQueriesData({ queryKey }, patch);
+            // Reconcile server-derived fields without keeping the switch locked.
+            void qc.invalidateQueries({ queryKey });
+            void qc.invalidateQueries({ queryKey: ["dashboard"] });
         },
         setError,
     );
+    const pendingById = new Map(pendingChanges.map((change) => [change.id, change]));
+    function displayedRow(row: Row): Row {
+        const change = pendingById.get(row.id);
+        return change
+            ? { ...row, [change.field]: m.id === "gift-codes" ? (change.value ? 0 : 3) : change.value }
+            : row;
+    }
     const activeAction = edit?.action || (edit?.create ? m.create : undefined),
         fields = edit?.action
             ? edit.action.fields || []
@@ -936,7 +953,7 @@ export default function Resource({
                         renderCell={(row, column) => (
                             <Cell
                                 id={m.id}
-                                row={row}
+                                row={displayedRow(row)}
                                 column={column}
                                 groups={rowsOf(groups.data)}
                                 machines={rowsOf(machines.data)}
