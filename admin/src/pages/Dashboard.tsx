@@ -14,6 +14,8 @@ import {
     Activity,
     TrendingUp,
     TrendingDown,
+    ArrowUp,
+    ArrowDown,
 } from "lucide-react";
 import {
     AreaChart,
@@ -33,6 +35,7 @@ import { Dialog } from "../components/ui/dialog";
 import { DataTable, Pagination } from "../components/DataTable";
 import { DataView } from "../components/DataView";
 import type { Row } from "../lib/types";
+import { trafficRankRange } from "../lib/trafficRank";
 const date = (n = 0) => {
     const d = new Date();
     d.setDate(d.getDate() - n);
@@ -301,15 +304,13 @@ function TrafficRank({ type }: { type: "node" | "user" }) {
         queryFn: () =>
             request("stat/getTrafficRank", {
                 type,
-                start_time: Math.floor(
-                    new Date(`${start}T00:00:00`).getTime() / 1000,
-                ),
-                end_time: Math.floor(
-                    new Date(`${end}T23:59:59`).getTime() / 1000,
-                ),
+                ...trafficRankRange(start, end),
             }),
         enabled: !!start && !!end && start <= end,
     });
+    const comparison = start === end
+        ? start === date() ? "较昨日" : "较前一日"
+        : "较上期";
     return (
         <section className="panel">
             <header className="section-header">
@@ -327,26 +328,35 @@ function TrafficRank({ type }: { type: "node" | "user" }) {
                 <Empty text="当前时段暂无流量数据" hint={null} />
             ) : (
                 <div className="rank-list">
-                    {rowsOf(q.data).map((r, i) => (
-                        <div
-                            key={r.id}
-                            title={`本期: ${bytes(r.value)}\n上期: ${bytes(r.previousValue)}\n变化率: ${r.change}%`}
-                        >
-                            <span className="rank-number">{i + 1}</span>
-                            <div>
-                                <span>{r.name}</span>
-                                <progress
-                                    max={Number(rowsOf(q.data)[0]?.value) || 1}
-                                    value={Number(r.value)}
-                                />
+                    {rowsOf(q.data).map((r, i) => {
+                        const comparable = Number(r.previousValue) > 0 && Number.isFinite(Number(r.change));
+                        const change = Number(r.change);
+                        const changeText = !comparable ? "无对比" : change === 0 ? "持平" : `${Math.abs(change).toFixed(1)}%`;
+                        return (
+                            <div
+                                key={r.id}
+                                title={`本期: ${bytes(r.value)}\n上期: ${bytes(r.previousValue)}\n${comparison}: ${comparable ? `${change}%` : "上期无流量，暂无对比"}`}
+                            >
+                                <span className="rank-number">{i + 1}</span>
+                                <div>
+                                    <span>{r.name}</span>
+                                    <progress
+                                        max={Number(rowsOf(q.data)[0]?.value) || 1}
+                                        value={Number(r.value)}
+                                    />
+                                </div>
+                                <strong>{bytes(r.value)}</strong>
+                                <small
+                                    className={`rank-change ${comparable && change !== 0 ? change > 0 ? "rank-up" : "rank-down" : "muted"}`}
+                                    aria-label={`${comparison}${comparable && change !== 0 ? change > 0 ? "上涨" : "下降" : ""} ${changeText}`}
+                                >
+                                    {comparable && change > 0 && <ArrowUp size={13} aria-hidden="true" />}
+                                    {comparable && change < 0 && <ArrowDown size={13} aria-hidden="true" />}
+                                    {changeText}
+                                </small>
                             </div>
-                            <strong>{bytes(r.value)}</strong>
-                            <small className={r.change > 0 ? "error" : ""}>
-                                {r.change > 0 ? "+" : ""}
-                                {r.change}%
-                            </small>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </section>

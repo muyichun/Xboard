@@ -452,7 +452,7 @@ export const modules: Module[] = [
             {
                 label: "复制节点",
                 endpoint: "server/manage/copy",
-                confirm: "创建一个隐藏的新节点副本？",
+                immediate: true,
             },
             {
                 label: "重置流量",

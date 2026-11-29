@@ -47,6 +47,7 @@ export type Action = {
     danger?: boolean;
     deletesRecord?: boolean;
     confirm?: string;
+    immediate?: boolean;
     download?: boolean;
     result?: boolean;
     idKey?: string;

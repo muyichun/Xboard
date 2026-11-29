@@ -350,6 +350,22 @@ export default function Resource({
             setDetail({ kind: "ticket", row: r });
             return;
         }
+        if (a.immediate) {
+            const idKey = a.idKey || m.key || "id";
+            const values = { [idKey]: r[idKey] ?? r.id, ...a.extra };
+            try {
+                await request(
+                    a.endpoint.replace("{id}", encodeURIComponent(r.id)),
+                    a.payload ? a.payload(values, r) : values,
+                    a.method || "post",
+                );
+                setMessage(`${a.label}成功`);
+                refresh();
+            } catch (e) {
+                setError(errorMessage(e));
+            }
+            return;
+        }
         setEdit({ row: r, create: false, action: a, ids });
     }
     async function showDetail(r: Row) {

@@ -1113,8 +1113,8 @@ async def nodes(d):
     await d.save("server/machine/save")
     await row.get_by_role("button", name=re.compile("^服务器详情")).click()
     await d.click("新增节点到该服务器", d.dialog)
-    await expect(d.dialog.locator("#field-machine_id")).to_have_value(
-        str(machine["id"])
+    await expect(d.dialog.locator("#field-machine_id")).to_have_attribute(
+        "data-value", str(machine["id"])
     )
     await d.click("协议类型", d.dialog)
     await expect(d.p.locator(".protocol-options [data-protocol]")).to_have_count(11)
@@ -1177,8 +1177,10 @@ async def nodes(d):
     await d.click(d.tag + kinds[0], row)
     await d.fill("host", "edited.invalid")
     await d.save("server/manage/save")
-    await d.menu(row, "复制节点")
-    await d.save("server/manage/copy")
+    async with d.p.expect_response(lambda r: r.url.endswith("/server/manage/copy")) as copied:
+        await d.menu(row, "复制节点")
+    assert (await copied.value).ok
+    await expect(d.p.get_by_role("dialog")).to_have_count(0)
     await d.menu(row, "重置流量")
     await d.save("server/manage/resetTraffic")
     await d.sort("server/manage/sort")

@@ -387,32 +387,28 @@ export function Cell({
     if (id === "nodes") {
         if (k === "name")
             return (
-                <div className="cell-stack">
-                    <div className="cell-line">
-                        <button
-                            onClick={() => onAction("load", r)}
-                            aria-label="节点运行状态"
-                        >
-                            <span
-                                className={`status-dot ${!r.enabled ? "gray" : Number(r.available_status) === 2 ? "green" : Number(r.available_status) === 1 ? "orange" : "red"}`}
-                                title={
-                                    !r.enabled ? "节点停用" : ["未运行", "无人使用或异常", "运行正常"][
-                                        Number(r.available_status) || 0
-                                    ]
-                                }
-                            />
-                        </button>
-                        <Button variant="ghost"
-                            className="text-link"
-                            onClick={() => onAction("edit", r)}
-                        >
-                            {r.name}
-                        </Button>
-                    </div>
-                    <small>
-                        <ProtocolBadge type={r.type} />
-                        {r.parent_id ? " · 子节点" : ""}
-                    </small>
+                <div className="cell-line node-name-cell">
+                    <button
+                        onClick={() => onAction("load", r)}
+                        aria-label="节点运行状态"
+                    >
+                        <span
+                            className={`status-dot ${!r.enabled ? "gray" : Number(r.available_status) === 2 ? "green" : Number(r.available_status) === 1 ? "orange" : "red"}`}
+                            title={
+                                !r.enabled ? "节点停用" : ["未运行", "无人使用或异常", "运行正常"][
+                                    Number(r.available_status) || 0
+                                ]
+                            }
+                        />
+                    </button>
+                    <Button variant="ghost"
+                        className="text-link"
+                        onClick={() => onAction("edit", r)}
+                    >
+                        {r.name}
+                    </Button>
+                    <ProtocolBadge type={r.type} />
+                    {Boolean(r.parent_id) && <small>子节点</small>}
                 </div>
             );
         if (k === "host")
@@ -430,7 +426,7 @@ export function Cell({
         if (k === "machine_id") {
             const machine = machines.find((m) => Number(m.id) === Number(v)) ?? r.machine;
             return v ? (
-                <div className="cell-stack">
+                <div className="cell-line node-machine-cell">
                     <Button variant="ghost"
                         className="text-link"
                         onClick={() => onAction("machine", r)}
@@ -453,7 +449,7 @@ export function Cell({
                     </Status>
                 </div>
             ) : (
-                <div className="cell-stack">
+                <div className="cell-line node-machine-cell">
                     <span>
                         <Status>独立部署</Status>
                     </span>

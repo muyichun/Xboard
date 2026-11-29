@@ -535,8 +535,8 @@ async def parity_checks(page, route, api, fill, save):
     await machine_filter.get_by_label("隔离负载机器", exact=True).check()
     await machine_filter.locator("summary").click()
     await page.get_by_role("button", name="添加节点", exact=True).click()
-    await expect(page.get_by_role("dialog").locator("#field-machine_id")).to_have_value(
-        "1"
+    await expect(page.get_by_role("dialog").locator("#field-machine_id")).to_have_attribute(
+        "data-value", "1"
     )
     await page.get_by_role("dialog").get_by_role(
         "button", name="关闭", exact=True

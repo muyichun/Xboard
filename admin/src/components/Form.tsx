@@ -1,5 +1,6 @@
 import NodeEditor, { NodeEncryptionInput } from "../legacy/NodeEditor";
 import { ProtocolSelect } from "../legacy/NodeProtocol";
+import MachineSelect from "../legacy/MachineSelect";
 import { nodePanelFor } from "../legacy/nodeEditorLayout";
 import type { FormLayout } from "../legacy/presentation";
 import VisibilitySwitch from "./VisibilitySwitch";
@@ -124,6 +125,14 @@ export function OptionInput({
             content
         );
     }
+    if (field.source === "machines")
+        return <>
+            <MachineSelect id={id} label={field.label} value={value}
+                choices={choices} machines={rowsOf(q.data)} onChange={onChange}
+                onOpen={() => { void q.refetch(); }} />
+            {q.isLoading && <small className="muted">正在加载服务器…</small>}
+            {q.isError && <small className="error" role="alert">服务器状态加载失败，请重新展开重试</small>}
+        </>;
     return (
         <select
             id={id}
