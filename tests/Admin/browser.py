@@ -108,22 +108,8 @@ async def check_global_parity(page, route):
         await expect(page.get_by_label("Windows 版本", exact=True)).to_be_visible()
     await expect(section).to_have_attribute("open", "")
 
-    await page.get_by_role("button", name="切换界面语言").click()
-    for label, locale, submit in [
-        ("English（旧版）", "en-US", "Sign In"),
-        ("Русский（旧版）", "ru-RU", "Войти"),
-    ]:
-        link = page.get_by_role("link", name=label)
-        href = f"/admin-test?admin_ui=legacy&lang={locale}#/config/system/APP"
-        await expect(link).to_have_attribute("href", href)
-        legacy = await page.context.new_page()
-        try:
-            await legacy.goto(ORIGIN + href, wait_until="domcontentloaded")
-            await expect(legacy.get_by_role("button", name=submit, exact=True)).to_be_visible()
-        finally:
-            await legacy.close()
-    await page.keyboard.press("Escape")
-    await expect(page.get_by_role("link", name="English（旧版）")).to_be_hidden()
+    await expect(page.get_by_role("button", name="切换界面语言")).to_have_count(0)
+    await expect(page.locator(".language-control, .login-language")).to_have_count(0)
 
     await page.get_by_role("button", name="搜索菜单和功能").click()
     search = page.get_by_role("combobox", name="搜索菜单和功能")
@@ -164,7 +150,7 @@ async def check_global_parity(page, route):
     ]
     await route("")
     print(
-        "PASS settings paths, sidebar preferences, language entry, keyboard search and plugin controls",
+        "PASS settings paths, sidebar preferences, Chinese-only interface, keyboard search and plugin controls",
         flush=True,
     )
 
@@ -978,7 +964,7 @@ async def main():
             ).click()
             await expect(page.get_by_role("alert").first).to_be_visible()
             await fill("套餐名称", "浏览器验收套餐")
-            await fill("套餐流量（GiB）", 55)
+            await fill("套餐流量（GB）", 55)
             await page.locator("#field-group_id").select_option("1")
             await expect(
                 page.get_by_role("dialog").get_by_role(

@@ -41,16 +41,15 @@ export const resetMethods = {
 };
 export const planFields = [
     required("name", "套餐名称"),
+    f("tags", "标签", "tags"),
     f("group_id", "权限组", "select", { source: "groups" }),
-    required("transfer_enable", "套餐流量（GiB）", "number", { min: 1 }),
+    required("transfer_enable", "套餐流量（GB）", "number", { min: 1 }),
     f("speed_limit", "限速（Mbps）", "number"),
     f("device_limit", "设备数上限", "number"),
     f("capacity_limit", "库存上限", "number"),
     select("reset_traffic_method", "流量重置方式", resetMethods, {
         hint: "留空跟随系统设置",
     }),
-    f("tags", "标签", "tags"),
-    f("content", "套餐说明（Markdown）", "textarea"),
     ...Object.entries({
         monthly: "月付",
         quarterly: "季付",
@@ -64,9 +63,9 @@ export const planFields = [
         f(`prices.${k}`, `${label}（元）`, "number", {
             min: 0,
             group: "销售价格",
-            hint: "留空表示不开启此周期",
         }),
     ),
+    f("content", "套餐说明（Markdown）", "textarea", { group: "套餐说明" }),
     f("force_update", "同步更新现有套餐用户", "boolean", {
         group: "同步设置",
         hint: "同步权限组、流量总额、限速和设备限制；请核对后开启",

@@ -1018,7 +1018,7 @@ export default function Resource({
                                 }}
                             />
                         )}
-                        actions={(r) =>
+                        actions={m.id === "orders" ? undefined : (r) =>
                             m.id === "tickets" ? (
                                 <div className="cell-line">
                                     <Button
@@ -1187,11 +1187,13 @@ export default function Resource({
                 }
                 description={activeAction?.confirm}
                 wide={fields.length > 5}
+                className={m.id === "plans" && !edit?.action ? "plan-dialog" : undefined}
             >
                 {edit && (
                     <Form
                         key={`${edit.create}-${edit.row.id}-${activeAction?.endpoint}`}
                         fields={fields}
+                        layout={m.id === "plans" && !edit?.action ? "plan" : undefined}
                         afterFields={
                             m.id === "machines" &&
                             !edit.create &&
@@ -1270,7 +1272,20 @@ export default function Resource({
                         (detail.kind === "users" ? (
                             <UserDetails user={detail.row} />
                         ) : detail.kind === "orders" ? (
-                            <OrderDetails order={detail.row} />
+                            <>
+                                <OrderDetails order={detail.row} />
+                                {(m.actions || []).some((a) => !a.visible || a.visible(detail.row)) && (
+                                    <footer className="form-footer">
+                                        {(m.actions || []).filter((a) => !a.visible || a.visible(detail.row)).map((a) => (
+                                            <Button key={a.label} variant="outline" onClick={() => {
+                                                const row = detail.row;
+                                                setDetail(null);
+                                                return action(a, row);
+                                            }}>{a.label}</Button>
+                                        ))}
+                                    </footer>
+                                )}
+                            </>
                         ) : detail.kind === "user-traffic" ? (
                             <TrafficRecords userId={detail.row.id} />
                         ) : detail.kind === "user-reset" ? (

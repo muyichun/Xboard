@@ -193,3 +193,29 @@
     .pagination { flex-wrap: wrap; }
     .settings-tabs a { padding-block: 9px; }
 }
+
+/* Plan editor follows the legacy form order without repeated field panels. */
+.plan-dialog { width: min(820px, calc(100vw - 32px)); }
+.plan-form .field-group { border: 0; margin-top: 0; padding-top: 0; }
+.plan-form .field-group > h3 { padding: 4px 0; }
+.plan-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 8px 0 12px; }
+.plan-form .field { grid-column: auto; gap: 5px; }
+.plan-form .field-wide { grid-column: 1 / -1; }
+.plan-form [data-field="tags"] { grid-column: auto; }
+.plan-form .tags-editor { min-height: 32px; padding: 2px 6px; }
+.plan-form .tags-editor input { min-width: 80px !important; height: 26px; }
+.plan-form [data-group="销售价格"] { border-block: 1px solid var(--border); padding-top: 8px; }
+.plan-form [data-group="销售价格"] > .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.plan-form [data-group="销售价格"] > small { font-size: 12px; }
+.plan-form .price-tools { align-items: end; gap: 8px; }
+.plan-form .price-tools label { display: grid; gap: 4px; max-width: 110px; }
+.plan-form [data-field="prices.onetime"],
+.plan-form [data-field="prices.reset_traffic"] { border-top: 1px solid var(--border); padding-top: 10px; }
+.plan-form .markdown-editor textarea { min-height: 160px; height: 180px; }
+.plan-form .form-footer { align-items: center; flex-wrap: wrap; }
+.plan-sync { margin-right: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+@media (max-width: 480px) {
+    .plan-form [data-group="基本信息"] > .form-grid { grid-template-columns: 1fr; }
+    .plan-form [data-group="销售价格"] > .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .plan-sync { flex-basis: 100%; }
+}

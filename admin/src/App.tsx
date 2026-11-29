@@ -68,39 +68,6 @@ class ErrorBoundary extends Component<
         );
     }
 }
-function LanguageMenu({ signIn = false }: { signIn?: boolean }) {
-    const [open, setOpen] = useState(false);
-    const { pathname, search } = useLocation();
-    const path = signIn ? "/sign-in" : pathname;
-    return (
-        <div className={signIn ? "login-language" : undefined}>
-            <HeaderPopover
-                label="切换界面语言"
-                triggerClassName="language-control"
-                trigger={
-                    <>
-                        <span className="flag-cn" aria-hidden="true">
-                            ★
-                        </span>{" "}
-                        CN
-                    </>
-                }
-                open={open}
-                onOpenChange={setOpen}
-            >
-                <button type="button" onClick={() => setOpen(false)}>
-                    简体中文 ✓
-                </button>
-                <a href={legacyAdminHref(path, search, "en-US")}>
-                    English（旧版）
-                </a>
-                <a href={legacyAdminHref(path, search, "ru-RU")}>
-                    Русский（旧版）
-                </a>
-            </HeaderPopover>
-        </div>
-    );
-}
 function SignIn({ onLogin }: { onLogin: () => void }) {
     const [forgot, setForgot] = useState(false);
     const [email, setEmail] = useState(""),
@@ -109,7 +76,6 @@ function SignIn({ onLogin }: { onLogin: () => void }) {
         [busy, setBusy] = useState(false);
     return (
         <div className="legacy-login">
-            <LanguageMenu signIn />
             <section>
                 <div className="login-site">
                     <span className="legacy-logo" aria-hidden="true" />
@@ -465,7 +431,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                                 </button>
                             ))}
                         </HeaderPopover>
-                        <LanguageMenu />
                         <HeaderPopover
                             label="用户菜单"
                             triggerClassName="button button-ghost button-icon avatar"

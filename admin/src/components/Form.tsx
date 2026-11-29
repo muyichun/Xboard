@@ -123,6 +123,7 @@ export function Form({
     afterFields,
     onDraft,
     successMessage,
+    layout,
 }: {
     fields: Field[];
     seed?: Row;
@@ -133,6 +134,7 @@ export function Form({
     afterFields?: React.ReactNode;
     onDraft?: (v: Row) => void;
     successMessage?: string;
+    layout?: "plan";
 }) {
     const [error, setError] = useState("");
     const schema = useMemo(
@@ -243,8 +245,11 @@ export function Form({
     const visibleFields = fields.filter(
         (field) => !field.show || field.show(values),
     );
+    const footerField = layout === "plan" ? visibleFields.find((f) => f.key === "force_update") : undefined;
+    const bodyFields = visibleFields.filter((f) => f !== footerField);
+    const priceField = layout === "plan" ? bodyFields.find((f) => f.key === "prices.monthly") : undefined;
     const groups = [
-        ...new Set(visibleFields.map((f) => f.group || "基本信息")),
+        ...new Set(bodyFields.map((f) => f.group || "基本信息")),
     ];
     return (
         <form
@@ -274,16 +279,20 @@ export function Form({
                     setSubmitting(false);
                 }
             })}
-            className="edit-form"
+            className={`edit-form ${layout === "plan" ? "plan-form" : ""}`}
         >
             <div className="form-body">
                 <Notice message={error} error />
                 {children}
                 {groups.map((group) => (
-                    <section className="field-group" key={group}>
-                        <h3>{group}</h3>
+                    <section className="field-group" key={group} data-group={group}>
+                        {!(layout === "plan" && group === "套餐说明") && <h3>{group}</h3>}
+                        {priceField && group === "销售价格" && <>
+                            <small className="muted">单位：元，留空表示不开启该周期。</small>
+                            <FieldActions field={priceField} form={form} values={values} />
+                        </>}
                         <div className="form-grid">
-                            {visibleFields
+                            {bodyFields
                                 .filter(
                                     (f) => (f.group || "基本信息") === group,
                                 )
@@ -291,6 +300,7 @@ export function Form({
                                     <div
                                         className={`field ${["textarea", "json", "code", "tags", "multi", "lines", "markdown", "rewards", "time-ranges", "env"].includes(f.kind || "") ? "field-wide" : ""}`}
                                         key={f.key}
+                                        data-field={f.key}
                                     >
                                         <label htmlFor={`field-${f.key}`}>
                                             {f.label}
@@ -671,11 +681,11 @@ export function Form({
                                                 );
                                             }}
                                         />
-                                        <FieldActions
+                                        {f !== priceField && <FieldActions
                                             field={f}
                                             form={form}
                                             values={values}
-                                        />
+                                        />}
                                         {f.hint && <small>{f.hint}</small>}
                                         {get(form.formState.errors, f.key)
                                             ?.message && (
@@ -699,6 +709,13 @@ export function Form({
                 {afterFields}
             </div>
             <footer className="form-footer">
+                {footerField && seed.id != null && <label className="plan-sync" title={footerField.hint}>
+                    <Controller control={form.control} name={footerField.key} render={({ field }) => (
+                        <input id={`field-${footerField.key}`} type="checkbox" checked={!!field.value}
+                            onChange={(e) => field.onChange(e.target.checked)} />
+                    )} />
+                    {footerField.label}
+                </label>}
                 {onCancel && (
                     <Button type="button" variant="outline" onClick={onCancel}>
                         取消

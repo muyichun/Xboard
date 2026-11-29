@@ -466,6 +466,7 @@ async def resources(d):
 async def plans(d):
     await d.go("finance/plan")
     await d.click("添加套餐")
+    await expect(d.dialog.locator("#field-force_update")).to_have_count(0)
     await d.fill("name", d.tag)
     await d.fill("transfer_enable", 6)
     await d.select("group_id", 1)
@@ -600,8 +601,8 @@ async def orders(d):
         row = d.row(order["trade_no"])
         await row.get_by_role("button", name=order["trade_no"], exact=True).click()
         await expect(d.dialog).to_contain_text(order["trade_no"])
-        await d.close()
-        await d.menu(row, label)
+        await expect(d.p.locator("thead .actions-cell")).to_have_count(0)
+        await d.click(label, d.dialog)
         await d.save(endpoint)
         assert (await d.api("order/detail", {"id": order["id"]}))["status"] == status
 
@@ -1583,6 +1584,7 @@ async def main():
             origin + "/admin-test?admin_ui=next", wait_until="domcontentloaded"
         )
         assert "隔离验收" in await page.title()
+        await expect(page.get_by_role("button", name="切换界面语言")).to_have_count(0)
         await page.locator("#login-email").fill("admin@admin-test.invalid")
         await page.locator("#login-password").fill(PASSWORD)
         await button(page, "登录").click()
