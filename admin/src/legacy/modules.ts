@@ -1,3 +1,4 @@
+import { orderStatusTones, commissionStatusTones } from "../lib/status";
 import { canReviewCommission } from "../lib/orders";
 import { mergeRecords } from "../lib/forms";
 import { legacyNodeFields } from "./nodeFields";
@@ -84,6 +85,7 @@ orders.columns = [
     {
         key: "status",
         label: "订单状态",
+        tones: orderStatusTones,
         options: {
             "0": "待支付",
             "1": "开通中",
@@ -96,6 +98,7 @@ orders.columns = [
     {
         key: "commission_status",
         label: "佣金状态",
+        tones: commissionStatusTones,
         options: { "0": "待确认", "1": "发放中", "2": "有效", "3": "无效" },
     },
     c("created_at", "创建时间", "time"),

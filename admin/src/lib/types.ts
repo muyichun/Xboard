@@ -56,6 +56,14 @@ export type Action = {
     payload?: (values: Row, row: Row) => Row | Row[];
     visible?: (row: Row) => boolean;
 };
+export type StatusTone =
+    | "neutral"
+    | "gray"
+    | "green"
+    | "orange"
+    | "red"
+    | "blue"
+    | "purple";
 export type Column = {
     sortable?: boolean;
     key: string;
@@ -69,6 +77,7 @@ export type Column = {
         | "json"
         | "status";
     options?: Record<string, string>;
+    tones?: Record<string, StatusTone>;
 };
 export type Module = {
     id: string;

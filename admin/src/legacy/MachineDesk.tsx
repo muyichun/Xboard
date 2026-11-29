@@ -18,6 +18,7 @@ import { Button } from "../components/ui/button";
 import { Notice, Loading, ErrorState } from "../components/Feedback";
 import { DataTable } from "../components/DataTable";
 import { Status, Switch, Load, machineState } from "./Cells";
+import { machineStatusTones } from "../lib/status";
 export default function MachineDesk({
     machine: r,
     onClose,
@@ -101,11 +102,7 @@ export default function MachineDesk({
                     <div className="machine-overview">
                         <div>
                             <Status
-                                tone={
-                                    machineState(r) === "online"
-                                        ? "green"
-                                        : "gray"
-                                }
+                                tone={machineStatusTones[machineState(r)]}
                             >
                                 {
                                     {

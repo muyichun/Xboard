@@ -522,6 +522,9 @@
 .orange {
     background: #eab308;
 }
+.status-dot.red {
+    background: #ef4444;
+}
 .status-badge {
     display: inline-flex;
     align-items: center;
@@ -550,6 +553,16 @@
 .status-gray {
     color: var(--muted);
     background: var(--hover);
+}
+.status-blue {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+.status-purple {
+    color: #7e22ce;
+    background: #faf5ff;
+    border-color: #e9d5ff;
 }
 .toggle {
     width: 32px;
@@ -1626,6 +1639,16 @@ progress::-webkit-progress-value {
     color: #fca5a5;
     border-color: #7f1d1d;
 }
+.dark .status-blue {
+    color: #93c5fd;
+    background: #172554;
+    border-color: #1e40af;
+}
+.dark .status-purple {
+    color: #d8b4fe;
+    background: #3b0764;
+    border-color: #6b21a8;
+}
 .settings-panel .toolbar input[type="email"] {
     min-width: 250px;
     flex: 1;
@@ -1668,15 +1691,6 @@ progress::-webkit-progress-value {
 }
 .metric strong {
     font-size: 26px;
-}
-.status-red {
-    background: #ef4444;
-    color: white;
-    border-color: #ef4444;
-}
-.status-orange {
-    background: #fef9c3;
-    color: #854d0e;
 }
 .flag-cn {
     display: inline-flex;

@@ -317,15 +317,15 @@ export function NodeLoad({ node: r }: { node: Row }) {
             <h3>{r.name}</h3>
             <Status
                 tone={
-                    Number(r.available_status) === 2
+                    !r.enabled ? "gray" : Number(r.available_status) === 2
                         ? "green"
                         : Number(r.available_status) === 1
                           ? "orange"
-                          : "gray"
+                          : "red"
                 }
             >
                 {
-                    ["未运行", "无人使用或异常", "运行正常"][
+                    !r.enabled ? "节点停用" : ["未运行", "无人使用或异常", "运行正常"][
                         Number(r.available_status) || 0
                     ]
                 }

@@ -1,3 +1,4 @@
+import { orderStatusTones, commissionStatusTones, giftStatusTones } from "../lib/status";
 import { giftPayload } from "../lib/gifts";
 import type { Module, Action, Field, Row } from "../lib/types";
 import {
@@ -85,6 +86,7 @@ export const modules: Module[] = [
                 key: "banned",
                 label: "状态",
                 options: { "0": "正常", "1": "封禁" },
+                tones: { "0": "green", "1": "red" },
             },
             col("remarks", "备注"),
         ],
@@ -232,6 +234,7 @@ export const modules: Module[] = [
             {
                 key: "status",
                 label: "状态",
+                tones: orderStatusTones,
                 options: {
                     "0": "待支付",
                     "1": "开通中",
@@ -295,6 +298,7 @@ export const modules: Module[] = [
             {
                 key: "commission_status",
                 label: "佣金状态",
+                tones: commissionStatusTones,
                 options: {
                     "0": "待确认",
                     "1": "发放中",
@@ -664,16 +668,19 @@ export const modules: Module[] = [
                 key: "level",
                 label: "优先级",
                 options: { "0": "低", "1": "中", "2": "高" },
+                tones: { "0": "neutral", "1": "orange", "2": "red" },
             },
             {
                 key: "status",
                 label: "状态",
                 options: { "0": "处理中", "1": "已关闭" },
+                tones: { "0": "blue", "1": "gray" },
             },
             {
                 key: "reply_status",
                 label: "回复状态",
                 options: { "0": "待回复", "1": "已回复" },
+                tones: { "0": "orange", "1": "green" },
             },
             col("updated_at", "更新时间", "time"),
         ],
@@ -821,6 +828,7 @@ export const modules: Module[] = [
             {
                 key: "status",
                 label: "状态",
+                tones: giftStatusTones,
                 options: {
                     "0": "未使用",
                     "1": "已使用",

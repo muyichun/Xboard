@@ -1,15 +1,14 @@
 import type { Column } from "../lib/types";
 import { bytes, money, time } from "../lib/utils";
+import { Status } from "./Status";
 export function Value({ value, column }: { value: any; column?: Column }) {
     if (value === null || value === undefined || value === "")
         return <span className="muted">—</span>;
     if (column?.options)
         return (
-            <span
-                className={`badge ${Number(value) === 0 ? "badge-muted" : ""}`}
-            >
+            <Status tone={column.tones?.[String(value)] ?? "neutral"}>
                 {column.options[String(value)] ?? String(value)}
-            </span>
+            </Status>
         );
     switch (column?.format) {
         case "money":
@@ -22,13 +21,15 @@ export function Value({ value, column }: { value: any; column?: Column }) {
             return <span className="muted nowrap">{time(value)}</span>;
         case "boolean":
             return (
-                <span className={`badge ${value ? "" : "badge-muted"}`}>
-                    {value ? "已启用" : "未启用"}
-                </span>
+                <Status tone={Number(value) === 1 ? "green" : "gray"}>
+                    {["is_admin", "is_staff"].includes(column.key)
+                        ? Number(value) === 1 ? "是" : "否"
+                        : Number(value) === 1 ? "已启用" : "未启用"}
+                </Status>
             );
     }
     if (typeof value === "boolean")
-        return <span className="badge">{value ? "是" : "否"}</span>;
+        return <Status tone={value ? "green" : "gray"}>{value ? "是" : "否"}</Status>;
     if (Array.isArray(value))
         return (
             <span className="tags">

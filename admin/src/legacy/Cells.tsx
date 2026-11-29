@@ -8,16 +8,10 @@ import { copyText } from "../components/DataView";
 import { Button } from "../components/ui/button";
 import { useState } from "react";
 import { loadMetrics, machineState } from "../lib/metrics";
+import { commissionStatusTones, giftStatusTones, machineStatusTones } from "../lib/status";
+import { Status } from "../components/Status";
+export { Status } from "../components/Status";
 export { machineState } from "../lib/metrics";
-export function Status({
-    children,
-    tone = "neutral",
-}: {
-    children: React.ReactNode;
-    tone?: string;
-}) {
-    return <span className={`status-badge status-${tone}`}>{children}</span>;
-}
 export function Copy({ value }: { value: any }) {
     const [state, setState] = useState("");
     return value ? (
@@ -210,8 +204,8 @@ export function Cell({
             );
         if (k === "banned")
             return (
-                <Status tone={v ? "red" : "green"}>
-                    {v ? "封禁" : "正常"}
+                <Status tone={Number(v) === 1 ? "red" : "green"}>
+                    {Number(v) === 1 ? "封禁" : "正常"}
                 </Status>
             );
         if (k === "expired_at") {
@@ -314,7 +308,7 @@ export function Cell({
             if (!Number(r.commission_balance) || !c.options?.[String(v)])
                 return "—";
             const badge = (
-                <Status tone={v === 2 ? "green" : v === 3 ? "gray" : "orange"}>
+                <Status tone={commissionStatusTones[String(v)]}>
                     {c.options[String(v)]}
                 </Status>
             );
@@ -368,16 +362,16 @@ export function Cell({
             return (
                 <Status
                     tone={
-                        r.status === 1
+                        Number(r.status) === 1
                             ? "gray"
-                            : r.reply_status === 0
-                              ? "red"
+                            : Number(r.reply_status) === 0
+                              ? "orange"
                               : "green"
                     }
                 >
-                    {r.status === 1
+                    {Number(r.status) === 1
                         ? "已关闭"
-                        : r.reply_status === 0
+                        : Number(r.reply_status) === 0
                           ? "待回复"
                           : "已回复"}
                 </Status>
@@ -385,7 +379,7 @@ export function Cell({
         if (k === "level")
             return (
                 <Status
-                    tone={v === 2 ? "red" : v === 1 ? "orange" : "neutral"}
+                    tone={Number(v) === 2 ? "red" : Number(v) === 1 ? "orange" : "neutral"}
                 >{`${c.options?.[String(v)] || "低"}优先`}</Status>
             );
     }
@@ -399,9 +393,9 @@ export function Cell({
                             aria-label="节点运行状态"
                         >
                             <span
-                                className={`status-dot ${Number(r.available_status) === 2 ? "green" : Number(r.available_status) === 1 ? "orange" : "gray"}`}
+                                className={`status-dot ${!r.enabled ? "gray" : Number(r.available_status) === 2 ? "green" : Number(r.available_status) === 1 ? "orange" : "red"}`}
                                 title={
-                                    ["未运行", "无人使用或异常", "运行正常"][
+                                    !r.enabled ? "节点停用" : ["未运行", "无人使用或异常", "运行正常"][
                                         Number(r.available_status) || 0
                                     ]
                                 }
@@ -433,7 +427,7 @@ export function Cell({
                 </div>
             );
         if (k === "machine_id") {
-            const machine = machines.find((m) => m.id === v);
+            const machine = machines.find((m) => Number(m.id) === Number(v)) ?? r.machine;
             return v ? (
                 <div className="cell-stack">
                     <button
@@ -442,7 +436,7 @@ export function Cell({
                     >
                         {machine?.name || r.machine?.name || `服务器 #${v}`}
                     </button>
-                    <small>
+                    <Status tone={!r.enabled ? "gray" : machine ? machineStatusTones[machineState(machine)] : "neutral"}>
                         {!r.enabled
                             ? "节点停用"
                             : machine
@@ -455,14 +449,14 @@ export function Cell({
                                     } as Row
                                 )[machineState(machine)]
                               : "服务器托管"}
-                    </small>
+                    </Status>
                 </div>
             ) : (
                 <div className="cell-stack">
                     <span>
                         <Status>独立部署</Status>
                     </span>
-                    {!r.enabled && <small>节点停用</small>}
+                    {!r.enabled && <Status tone="gray">节点停用</Status>}
                 </div>
             );
         }
@@ -507,7 +501,7 @@ export function Cell({
         if (k === "status") {
             const status = machineState(r);
             return (
-                <Status tone={status === "online" ? "green" : "gray"}>
+                <Status tone={machineStatusTones[status]}>
                     {
                         {
                             online: "在线",
@@ -546,13 +540,7 @@ export function Cell({
                         onClick={() => onAction("code-status", r)}
                     >
                         <Status
-                            tone={
-                                Number(v) === 0
-                                    ? "green"
-                                    : Number(v) === 1
-                                      ? "neutral"
-                                      : "gray"
-                            }
+                            tone={giftStatusTones[String(v)]}
                         >
                             {["未使用", "已使用", "已过期", "已禁用"][v] || v}
                         </Status>
