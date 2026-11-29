@@ -80,7 +80,7 @@ export function DataTable({
                                 </th>
                             )}
                             {g.headers.map((h) => (
-                                <th key={h.id}>
+                                <th key={h.id} data-column={h.column.id}>
                                     {onSort &&
                                     columns.find((c) => c.key === h.column.id)
                                         ?.sortable !== false ? (
@@ -170,7 +170,7 @@ export function DataTable({
                                 </td>
                             )}
                             {columns.map((column) => (
-                                <td key={column.key}>
+                                <td key={column.key} data-column={column.key}>
                                     {renderCell ? (
                                         renderCell(r.original, column)
                                     ) : (

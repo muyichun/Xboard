@@ -97,7 +97,7 @@ export function Load({ data, detail }: { data: Row; detail?: () => void }) {
                 <span className="muted">暂无负载数据</span>
             )}
             {s.updated_at != null && (
-                <small>
+                <small title={`最近采样：${time(s.updated_at)}${Date.now() / 1000 - s.updated_at >= 300 ? "（超过 5 分钟未更新）" : ""}`}>
                     最近采样：{time(s.updated_at)}
                     {Date.now() / 1000 - s.updated_at >= 300 &&
                         "（超过 5 分钟未更新）"}
