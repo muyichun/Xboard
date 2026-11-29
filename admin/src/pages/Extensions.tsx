@@ -3,7 +3,7 @@ import { DataTable, Pagination } from "../components/DataTable";
 import { Value } from "../components/Value";
 import { Copy, Switch } from "../legacy/Cells";
 import { MarkdownView } from "../components/Markdown";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Plus,
@@ -62,6 +62,8 @@ export default function Extensions({
             values: Row;
             row: Row;
             mode: string;
+            error?: string;
+            switching?: boolean;
         } | null>(null),
         [message, setMessage] = useState(""),
         [error, setError] = useState(""),
@@ -198,18 +200,29 @@ export default function Extensions({
             setBusy(false);
         }
     }
-    async function configure(row: Row) {
+    const configureRequest = useRef(0);
+    useEffect(() => () => { configureRequest.current++; }, [kind]);
+    function closeEdit() {
+        configureRequest.current++;
+        setEdit(null);
+        setBusy(false);
+    }
+    async function configure(row: Row, switching = false) {
+        const requestId = ++configureRequest.current;
         setBusy(true);
         setError("");
+        const title = kind === "payments"
+            ? (row.id ? "编辑支付方式" : "添加支付方式")
+            : `配置 ${row.name}`;
+        setEdit({ title, fields: [], values: {}, row, mode: "loading", switching });
         try {
             if (kind === "plugins") {
                 const schema = (
                     await request("plugin/config", { code: row.code })
                 ).data;
-                if (!Object.keys(schema || {}).length) {
-                    setError("插件配置已变更，请刷新列表");
-                    return;
-                }
+                if (requestId !== configureRequest.current) return;
+                if (!Object.keys(schema || {}).length)
+                    throw new Error("插件配置已变更，请刷新列表");
                 setEdit({
                     title: `配置 ${row.name}`,
                     fields: dynamicFields(schema),
@@ -225,6 +238,7 @@ export default function Extensions({
                         "post",
                     )
                 ).data;
+                if (requestId !== configureRequest.current) return;
                 const fields: Field[] = (row.configs || []).map((c: Row) =>
                     f(
                         c.field_name,
@@ -254,6 +268,13 @@ export default function Extensions({
                     mode: "theme",
                 });
             } else {
+                if (row.id && !switching) {
+                    const latest = await q.refetch({ throwOnError: true });
+                    if (requestId !== configureRequest.current) return;
+                    const current = rowsOf(latest.data).find((r) => r.id === row.id);
+                    if (!current) throw new Error("支付方式已删除，请关闭窗口并刷新列表。");
+                    row = current;
+                }
                 const schema = (
                     await request(
                         "payment/getPaymentForm",
@@ -261,6 +282,7 @@ export default function Extensions({
                         "post",
                     )
                 ).data;
+                if (requestId !== configureRequest.current) return;
                 const fields = [
                     required("name", "显示名称", "text", {
                         minLength: 2,
@@ -293,9 +315,10 @@ export default function Extensions({
                 });
             }
         } catch (e) {
-            setError(errorMessage(e));
+            if (requestId === configureRequest.current)
+                setEdit({ title, fields: [], values: {}, row, mode: "error", error: errorMessage(e), switching });
         } finally {
-            setBusy(false);
+            if (requestId === configureRequest.current) setBusy(false);
         }
     }
     const toolbarActions = (
@@ -827,7 +850,7 @@ export default function Extensions({
             </Dialog>
             <Dialog
                 open={!!edit}
-                onClose={() => setEdit(null)}
+                onClose={closeEdit}
                 title={edit?.title || "配置"}
                 className="editor-dialog editor-simple"
                 wide
@@ -856,7 +879,7 @@ export default function Extensions({
                                                   ),
                                         payment: e.target.value,
                                         config: {},
-                                    })
+                                    }, true)
                                 }
                             >
                                 {(methods.data?.data || []).map((v: string) => (
@@ -868,7 +891,9 @@ export default function Extensions({
                         </label>
                     </div>
                 )}
-                {edit && (
+                {edit?.mode === "loading" ? <Loading /> : edit?.error ? (
+                    <ErrorState message={edit.error} retry={() => configure(edit.row, edit.switching)} />
+                ) : edit && (
                     <Form
                         key={`${edit.mode}-${edit.row.code || edit.row.id || edit.row.name}-${edit.row.payment}`}
                         onDraft={(v) => {
@@ -877,7 +902,7 @@ export default function Extensions({
                         fields={edit.fields}
                         layout="simple"
                         seed={edit.values}
-                        onCancel={() => setEdit(null)}
+                        onCancel={closeEdit}
                         onSubmit={async (v) => {
                             if (edit.mode === "choose") {
                                 await configure(v);

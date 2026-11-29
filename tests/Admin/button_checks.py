@@ -227,6 +227,7 @@ async def hover(d):
             appearance
         ), "Primary button changed on hover"
         await button(one, "编辑").click()
+        await expect(d.dialog.locator(".edit-form")).to_be_visible()
         for target in await d.dialog.locator("button:visible:enabled").all():
             await p.mouse.move(0, 0)
             before = await target.evaluate(appearance)
@@ -360,6 +361,7 @@ def records(data):
 
 async def edit(row):
     await row.get_by_role("button", name=re.compile("^编辑")).first.click()
+    await expect(row.page.get_by_role("dialog").last.locator(".edit-form")).to_be_visible()
 
 
 async def persisted_switch(d, row, field, endpoint, fetch, name, post=None):
@@ -1115,6 +1117,7 @@ async def nodes(d):
         str(machine["id"])
     )
     await d.click("协议类型", d.dialog)
+    await expect(d.p.locator(".protocol-options [data-protocol]")).to_have_count(11)
     kinds = await d.p.locator(".protocol-options [data-protocol]").evaluate_all(
         "a=>a.map(b=>b.dataset.protocol)"
     )

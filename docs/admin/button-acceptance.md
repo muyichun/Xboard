@@ -44,3 +44,5 @@
 | 第三方扩展 | 内置支付插件及可控测试包的完整管理操作、主题切换与配置 | 指定供应商的插件、服务端账号、依赖或真实用户端设备，验证其业务行为。自定义 JavaScript 插件页面不属于声明式菜单测试覆盖范围。 |
 
 重跑命令见 [开发与验收说明](rewrite.md)。浏览器主流程在 [browser.py](../../tests/Admin/browser.py)，按钮补测在 [button_checks.py](../../tests/Admin/button_checks.py)，批量收件范围和封禁结果由 [verify_buttons.php](../../tests/Admin/verify_buttons.php) 在临时库销毁前核验。
+
+2026-11-30 增加[新旧并行验收](coexistence-acceptance.md)：[coexistence.py](../../tests/Admin/coexistence.py) 在同一隔离数据库中实际使用两套界面交叉保存，检查金额、字节、时间、节点状态和协议参数，并覆盖编辑加载取消、失败重试、已删除记录与支付接口切换时的草稿保留。

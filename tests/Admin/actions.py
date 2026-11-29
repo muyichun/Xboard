@@ -91,13 +91,12 @@ async def main():
         async with delayed(page,'**/knowledge/fetch**',True) as (received,release,calls):
             await edit.click()
             await asyncio.wait_for(received.wait(),10)
-            await expect(edit).to_have_attribute('aria-busy','true')
-            await edit.press('Enter')
+            await expect(d.dialog.get_by_text('正在加载…',exact=True)).to_be_visible()
+            await expect(d.dialog.locator('.edit-form')).to_have_count(0)
             release.set()
-            await expect(page.get_by_role('alert')).to_contain_text('操作失败')
-            await expect(edit).to_be_enabled()
+            await expect(d.dialog.get_by_role('alert')).to_contain_text('操作失败')
             assert len(calls)==1
-        await edit.click()
+        await d.click('重新加载',d.dialog)
         await expect(d.dialog.locator('.edit-form')).to_be_visible()
         await d.close()
         print('PASS async edit feedback, failed load recovery and retry',flush=True)

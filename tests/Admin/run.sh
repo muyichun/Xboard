@@ -47,6 +47,7 @@ if [[ "${SKIP_ADMIN_BROWSER:-0}" != 1 ]]; then
 fi
 ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/api.py
 if [[ "${SKIP_ADMIN_BROWSER:-0}" != 1 ]]; then
+  ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/coexistence.py
   ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/button_checks.py
   docker exec "$run_name" php /tests/verify_buttons.php
 fi

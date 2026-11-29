@@ -85,6 +85,28 @@ describe("金额、流量与时间接口契约", () => {
     });
 });
 describe("所有节点协议初始化与未知配置保留", () => {
+    it("后端返回的空对象数组恢复对象形状，非空协议参数不变", () => {
+        const fields = nodeFields.filter((f) => f.key === "protocol_settings.network_settings");
+        const row = { type: "vless", protocol_settings: { network_settings: [] } };
+        const values = initialValues(fields, row);
+        expect(JSON.parse(values.protocol_settings.network_settings)).toEqual({});
+        expect(serializeValues(fields, values)).toEqual({ protocol_settings: { network_settings: {} } });
+        for (const network_settings of [{ path: "/ws", custom: true }, [{ unsupported: true }]]) {
+            const stored = { type: "vless", protocol_settings: { network_settings } };
+            expect(serializeValues(fields, initialValues(fields, stored))).toEqual({ protocol_settings: { network_settings } });
+        }
+    });
+    it("历史节点的空 JSON 列保留数组类型，已有出站规则不变", () => {
+        const fields = nodeFields.filter((f) =>
+            ["custom_outbounds", "custom_routes"].includes(f.key),
+        );
+        const empty = initialValues(fields, { custom_outbounds: null, custom_routes: null });
+        expect(JSON.parse(empty.custom_outbounds)).toEqual([]);
+        expect(JSON.parse(empty.custom_routes)).toEqual([]);
+        expect(serializeValues(fields, empty)).toEqual({ custom_outbounds: [], custom_routes: [] });
+        const stored = { custom_outbounds: [{ type: "direct", tag: "local" }], custom_routes: [] };
+        expect(serializeValues(fields, initialValues(fields, stored))).toEqual(stored);
+    });
     for (const type of Object.keys(nodeTypes))
         it(type, () => {
             const v = serializeValues(

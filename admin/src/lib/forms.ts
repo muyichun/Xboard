@@ -32,8 +32,17 @@ export function initialValues(fields: Field[], seed: Row) {
                 .toISOString()
                 .slice(0, 16);
         }
-        if ((f.kind === "json" || f.kind === "code") && typeof v !== "string")
-            v = JSON.stringify(v ?? {}, null, 2);
+        if ((f.kind === "json" || f.kind === "code") && typeof v !== "string") {
+            let value = v ?? f.default ?? {};
+            // PHP decodes empty JSON objects into arrays before storing them.
+            // Restore the declared object shape without changing nonempty data.
+            if (
+                Array.isArray(value) && value.length === 0 &&
+                f.default && typeof f.default === "object" &&
+                !Array.isArray(f.default)
+            ) value = {};
+            v = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        }
         set(out, f.key, v);
     });
     return out;

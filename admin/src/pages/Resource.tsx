@@ -74,6 +74,8 @@ export default function Resource({
             create: boolean;
             action?: Action;
             ids?: any[];
+            loading?: boolean;
+            error?: string;
         } | null>(null),
         [detail, setDetail] = useState<{ kind: string; row: Row } | null>(null),
         [order, setOrder] = useState<string[] | null>(null);
@@ -382,24 +384,38 @@ export default function Resource({
         }
     }
     const opening = useRef(false);
+    const editRequest = useRef(0);
+    useEffect(() => () => { editRequest.current++; }, [m.id]);
+    function closeEdit() {
+        editRequest.current++;
+        setEdit(null);
+    }
     async function openEdit(r: Row) {
-        if (opening.current) return;
-        opening.current = true;
+        const requestId = ++editRequest.current;
         setError("");
-        setBusy(true);
+        // A second tab (including the legacy admin) may have changed this row.
+        // Open immediately, but do not expose a cached record as an editable form.
+        setEdit({ row: r, create: false, loading: true });
         try {
-            let data = r;
+            let data: Row | undefined;
             if (m.id === "knowledge")
                 data = (await request("knowledge/fetch", { id: r.id })).data;
+            else {
+                const latest = await q.refetch({ throwOnError: true });
+                const key = m.key || "id";
+                data = (m.rows || rowsOf)(latest.data).find(
+                    (row) => String(row[key]) === String(r[key]),
+                );
+            }
+            if (requestId !== editRequest.current) return;
+            if (!data) throw new Error("记录已变更或删除，请关闭窗口并刷新列表。");
             setEdit({
                 row: m.editSeed ? m.editSeed(data) : data,
                 create: false,
             });
         } catch (e) {
-            setError(errorMessage(e));
-        } finally {
-            opening.current = false;
-            setBusy(false);
+            if (requestId === editRequest.current)
+                setEdit({ row: r, create: false, error: errorMessage(e) });
         }
     }
     const { toggle, pendingIds, pendingChanges } = useRowToggle(
@@ -1180,7 +1196,7 @@ export default function Resource({
             )}
             <Dialog
                 open={!!edit}
-                onClose={() => setEdit(null)}
+                onClose={closeEdit}
                 title={
                     activeAction?.label ||
                     (m.id === "nodes" ? (edit?.create ? "新建节点" : "编辑节点") : m.id === "machines" && !edit?.create
@@ -1193,7 +1209,9 @@ export default function Resource({
                 wide={fields.length > 5}
                 className={`editor-dialog editor-${formLayout} editor-resource-${m.id}`}
             >
-                {edit && (
+                {edit?.loading ? <Loading /> : edit?.error ? (
+                    <ErrorState message={edit.error} retry={() => openEdit(edit.row)} />
+                ) : edit && (
                     <Form
                         key={`${edit.create}-${edit.row.id}-${activeAction?.endpoint}`}
                         fields={fields}
@@ -1211,7 +1229,7 @@ export default function Resource({
                                 : edit.row
                         }
                         onSubmit={submit}
-                        onCancel={() => setEdit(null)}
+                        onCancel={closeEdit}
                         submitLabel={activeAction?.danger ? "确认操作" : "保存"}
                     >
                         {!fields.length && (
