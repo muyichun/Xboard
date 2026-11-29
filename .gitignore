@@ -40,3 +40,6 @@ Homestead.yaml
 *.code-workspace
 
 /.pnpm-store/
+
+# Python browser-test imports produce local bytecode caches.
+__pycache__/

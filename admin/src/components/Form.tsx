@@ -587,7 +587,7 @@ export function Form({
                                                                 f.kind ===
                                                                 "json"
                                                                     ? 8
-                                                                    : 4
+                                                                    : 3
                                                             }
                                                             className={
                                                                 f.kind ===
@@ -705,6 +705,7 @@ export function Form({
                     </Button>
                 )}
                 <Button type="submit" disabled={submitting || form.formState.isSubmitting}
+                    pending={submitting || form.formState.isSubmitting}
                     aria-busy={submitting || undefined}>
                     {submitting || form.formState.isSubmitting ? "正在保存…" : submitLabel}
                 </Button>

@@ -25,6 +25,7 @@ export function DataTable({
     sort,
     renderCell,
     onMove,
+    loading = false,
 }: {
     rows: Row[];
     columns: Column[];
@@ -35,6 +36,7 @@ export function DataTable({
     sort?: { key: string; desc: boolean } | null;
     renderCell?: (row: Row, column: Column) => React.ReactNode;
     onMove?: (from: number, to: number) => void;
+    loading?: boolean;
 }) {
     const defs = useMemo(
         () =>
@@ -47,8 +49,9 @@ export function DataTable({
     );
     const table = useTable({ features: {}, data: rows, columns: defs });
     return (
-        <div className="table-scroll">
-            <table>
+        <div className="table-scroll" aria-busy={loading || undefined} data-updating={loading || undefined}>
+            {loading && <span className="table-update-indicator" aria-hidden="true">正在更新…</span>}
+            <table inert={loading || undefined}>
                 <thead>
                     {table.getHeaderGroups().map((g) => (
                         <tr key={g.id}>

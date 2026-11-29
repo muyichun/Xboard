@@ -37,6 +37,7 @@ export async function request(
     data: Row | Row[] = {},
     method: "get" | "post" = "get",
     download = false,
+    signal?: AbortSignal,
 ) {
     const url = endpoint.startsWith("@")
         ? endpoint.slice(1)
@@ -44,6 +45,7 @@ export async function request(
     const r = await client.request({
         url,
         method,
+        signal,
         ...(method === "get" ? { params: data } : { data }),
         ...(download ? { responseType: "blob" as const } : {}),
     });

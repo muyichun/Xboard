@@ -262,7 +262,7 @@ export function UserReset({ user, onDone }: { user: Row; onDone: () => void }) {
                             "post",
                         );
                         setMessage("流量重置成功");
-                        await q.refetch();
+                        void q.refetch();
                         onDone();
                     }}
                 >

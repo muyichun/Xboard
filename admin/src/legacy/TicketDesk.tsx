@@ -28,6 +28,7 @@ export default function TicketDesk({
     const navigate = useNavigate(),
         qc = useQueryClient(),
         end = useRef<HTMLDivElement>(null);
+    const sending = useRef(false);
     const list = useQuery({
         queryKey: ["ticket-desk-list", ticket.status],
         queryFn: () =>
@@ -63,17 +64,21 @@ export default function TicketDesk({
         end.current?.scrollIntoView({ block: "nearest" });
     }, [r?.messages?.length, id]);
     async function send() {
-        if (!message.trim() || busy) return;
+        if (!message.trim() || sending.current) return;
+        sending.current = true;
+        const submitted = message;
         setBusy(true);
         setError("");
         try {
-            await request("ticket/reply", { id, message }, "post");
-            setMessage("");
-            await q.refetch();
-            await qc.invalidateQueries({ queryKey: ["resource", "tickets"] });
+            await request("ticket/reply", { id, message: submitted }, "post");
+            setMessage((draft) => draft === submitted ? "" : draft);
+            void q.refetch();
+            void qc.invalidateQueries({ queryKey: ["resource", "tickets"] });
+            void list.refetch();
         } catch (e) {
             setError(errorMessage(e));
         } finally {
+            sending.current = false;
             setBusy(false);
         }
     }
@@ -275,6 +280,7 @@ export default function TicketDesk({
                                         />
                                         <Button
                                             disabled={busy || !message.trim()}
+                                            pending={busy}
                                             onClick={send}
                                         >
                                             <Send size={15} />
@@ -302,8 +308,9 @@ export default function TicketDesk({
                             try {
                                 await request("ticket/close", { id }, "post");
                                 setConfirm(false);
-                                await q.refetch();
-                                await qc.invalidateQueries({
+                                void q.refetch();
+                                void list.refetch();
+                                void qc.invalidateQueries({
                                     queryKey: ["resource", "tickets"],
                                 });
                             } catch (e) {

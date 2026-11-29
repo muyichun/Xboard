@@ -103,11 +103,10 @@ export function DataView({ data, depth = 0 }: { data: any; depth?: number }) {
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() =>
-                            copyText(text)
-                                .then(() => setCopied(true))
-                                .catch(() => setCopied(false))
-                        }
+                        onClick={() => {
+                            setCopied(false);
+                            return copyText(text).then(() => setCopied(true));
+                        }}
                     >
                         <Copy size={14} />
                         {copied ? "已复制" : "复制"}

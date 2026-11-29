@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRowToggle } from "../lib/useRowToggle";
 import { useNavigate } from "react-router-dom";
 import {
     ResponsiveContainer,
@@ -36,6 +37,8 @@ export default function MachineDesk({
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false);
     const navigate = useNavigate();
+    const qc = useQueryClient();
+    const running = useRef(false);
     const nodes = useQuery({
             queryKey: ["machine-nodes", r.id],
             queryFn: () =>
@@ -59,6 +62,8 @@ export default function MachineDesk({
             refetchInterval: 15000,
         });
     async function run(fn: () => Promise<void>) {
+        if (running.current) return;
+        running.current = true;
         setError("");
         setBusy(true);
         try {
@@ -66,6 +71,7 @@ export default function MachineDesk({
         } catch (e) {
             setError(errorMessage(e));
         } finally {
+            running.current = false;
             setBusy(false);
         }
     }
@@ -75,9 +81,26 @@ export default function MachineDesk({
             { id: node.id, ...patch },
             "post",
         );
-        await nodes.refetch();
+        const queryKey = ["machine-nodes", r.id];
+        await qc.cancelQueries({ queryKey });
+        qc.setQueryData(queryKey, (previous: any) => previous && ({
+            ...previous,
+            data: rowsOf(previous).flatMap((row) => row.id !== node.id ? [row]
+                : patch.machine_id === null ? [] : [{ ...row, ...patch }]),
+        }));
+        void qc.invalidateQueries({ queryKey });
+        refreshRelated();
+    }
+    function refreshRelated() {
+        for (const queryKey of [["resource", "nodes"], ["machine-bind-options"], ["node-parent-options"]])
+            void qc.invalidateQueries({ queryKey });
         onChanged();
     }
+    const { toggle, pendingIds, pendingChanges } = useRowToggle(
+        `machine-nodes:${r.id}`,
+        ({ id, value }) => update({ id }, { enabled: value }),
+        setError,
+    );
     const metrics = rowsOf(history.data).map((row) => ({
         ...row,
         label: new Date(row.recorded_at * 1000).toLocaleTimeString("zh-CN", {
@@ -187,29 +210,23 @@ export default function MachineDesk({
                                             <Switch
                                                 disabled={busy}
                                                 label={`启用节点 ${node.id}`}
-                                                value={node.enabled}
+                                                pending={pendingIds.has(node.id)}
+                                                value={pendingChanges.find((change) => change.id === node.id)?.value ?? node.enabled}
                                                 onChange={() =>
-                                                    run(() =>
-                                                        update(node, {
-                                                            enabled:
-                                                                Number(
-                                                                    node.enabled,
-                                                                ) !== 1,
-                                                        }),
-                                                    )
+                                                    toggle(node, "enabled")
                                                 }
                                             />
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                disabled={busy}
+                                                disabled={busy || pendingIds.has(node.id)}
                                                 onClick={() => {
                                                     if (
                                                         window.confirm(
                                                             `确认取消 ${node.name} 与此服务器的关联？`,
                                                         )
                                                     )
-                                                        run(() =>
+                                                        return run(() =>
                                                             update(node, {
                                                                 machine_id:
                                                                     null,
@@ -353,8 +370,8 @@ export default function MachineDesk({
                                     "post",
                                 );
                                 setBinding(false);
-                                await nodes.refetch();
-                                onChanged();
+                                void nodes.refetch();
+                                refreshRelated();
                             })
                         }
                     >

@@ -192,12 +192,12 @@ export function Cell({
                                       : "从未在线"
                             }
                         />
-                        <button
+                        <Button variant="ghost"
                             className="text-link"
                             onClick={() => onDetail(r)}
                         >
                             {v}
-                        </button>
+                        </Button>
                         <Copy value={v} />
                     </div>
                 </div>
@@ -247,12 +247,12 @@ export function Cell({
         if (k === "name")
             return (
                 <div className="cell-stack">
-                    <button
+                    <Button variant="ghost"
                         className="text-link"
                         onClick={() => onAction("edit", r)}
                     >
                         {v}
-                    </button>
+                    </Button>
                     <small>
                         {r.transfer_enable} GB ·{" "}
                         {r.speed_limit ? `${r.speed_limit} Mbps` : "不限速"}
@@ -300,9 +300,9 @@ export function Cell({
     if (id === "orders") {
         if (k === "trade_no")
             return (
-                <button className="text-link" onClick={() => onDetail(r)}>
+                <Button variant="ghost" className="text-link" onClick={() => onDetail(r)}>
                     {v}
-                </button>
+                </Button>
             );
         if (k === "commission_status") {
             if (!Number(r.commission_balance) || !c.options?.[String(v)])
@@ -354,9 +354,9 @@ export function Cell({
     if (id === "tickets") {
         if (k === "subject")
             return (
-                <button className="text-link" onClick={() => onDetail(r)}>
+                <Button variant="ghost" className="text-link" onClick={() => onDetail(r)}>
                     {v}
-                </button>
+                </Button>
             );
         if (k === "status")
             return (
@@ -401,12 +401,12 @@ export function Cell({
                                 }
                             />
                         </button>
-                        <button
+                        <Button variant="ghost"
                             className="text-link"
                             onClick={() => onAction("edit", r)}
                         >
                             {r.name}
-                        </button>
+                        </Button>
                     </div>
                     <small>
                         {r.type}
@@ -430,12 +430,12 @@ export function Cell({
             const machine = machines.find((m) => Number(m.id) === Number(v)) ?? r.machine;
             return v ? (
                 <div className="cell-stack">
-                    <button
+                    <Button variant="ghost"
                         className="text-link"
                         onClick={() => onAction("machine", r)}
                     >
                         {machine?.name || r.machine?.name || `服务器 #${v}`}
-                    </button>
+                    </Button>
                     <Status tone={!r.enabled ? "gray" : machine ? machineStatusTones[machineState(machine)] : "neutral"}>
                         {!r.enabled
                             ? "节点停用"
@@ -492,9 +492,9 @@ export function Cell({
         if (k === "name")
             return (
                 <div className="cell-stack">
-                    <button className="text-link" onClick={() => onDetail(r)}>
+                    <Button variant="ghost" className="text-link" onClick={() => onDetail(r)}>
                         {v}
-                    </button>
+                    </Button>
                     <small>{r.notes}</small>
                 </div>
             );
@@ -517,9 +517,9 @@ export function Cell({
             return <Load data={v} detail={() => onDetail(r)} />;
         if (k === "servers_count")
             return (
-                <button className="text-link" onClick={() => onDetail(r)}>
+                <Button variant="ghost" className="text-link" onClick={() => onDetail(r)}>
                     {v || 0} {v ? "已承载节点" : "暂无承载"}
-                </button>
+                </Button>
             );
     }
     if (id === "gift-templates" && k === "rewards") return <Reward value={v} />;
@@ -534,7 +534,7 @@ export function Cell({
         if (k === "status")
             return (
                 <div className="cell-line">
-                    <button
+                    <Button variant="ghost"
                         className="text-link"
                         aria-label={`修改兑换码状态 ${r.id}`}
                         onClick={() => onAction("code-status", r)}
@@ -544,7 +544,7 @@ export function Cell({
                         >
                             {["未使用", "已使用", "已过期", "已禁用"][v] || v}
                         </Status>
-                    </button>
+                    </Button>
                     {[0, 3].includes(Number(v)) && (
                         <Switch
                             value={Number(v) === 0}

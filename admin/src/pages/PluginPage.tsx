@@ -172,8 +172,8 @@ function PluginInfo({
                                 { code: plugin.code, config },
                                 "post",
                             );
-                            await q.refetch();
                             setMessage("配置已保存");
+                            void q.refetch();
                         }}
                     />
                 )

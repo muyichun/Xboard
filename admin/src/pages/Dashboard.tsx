@@ -380,6 +380,7 @@ function Queue() {
                     size="icon"
                     variant="ghost"
                     aria-label="刷新队列"
+                    pending={q.isFetching}
                     onClick={() => q.refetch()}
                 >
                     <RefreshCw size={15} />
@@ -453,6 +454,7 @@ function Queue() {
                         size="sm"
                         variant="outline"
                         onClick={() => jobs.refetch()}
+                        pending={jobs.isFetching}
                     >
                         刷新
                     </Button>

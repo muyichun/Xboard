@@ -1,4 +1,4 @@
-import { useEffect, useState, Suspense, lazy } from "react";
+import { useEffect, useRef, useState, Suspense, lazy } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
 import { request, settings } from "../lib/api";
@@ -28,6 +28,9 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
         [email, setEmail] = useState(""),
         [busy, setBusy] = useState(false);
     const qc = useQueryClient();
+    const running = useRef(false);
+    const [task, setTask] = useState<"save" | "reset" | "test" | null>(null);
+    const loaded = useRef<{ name: string; data: Row } | null>(null);
     const list = useQuery({
             queryKey: ["mail-templates"],
             queryFn: () => request("mail/template/list"),
@@ -42,10 +45,15 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
             !!data && (subject !== data.subject || content !== data.content);
     useEffect(() => {
         if (data) {
-            setSubject(data.subject);
-            setContent(data.content);
+            const previous = loaded.current;
+            if (!previous || previous.name !== name ||
+                (subject === previous.data.subject && content === previous.data.content)) {
+                setSubject(data.subject);
+                setContent(data.content);
+            }
+            loaded.current = { name, data };
         }
-    }, [data]);
+    }, [data, name]);
     useEffect(() => {
         if (!dirty) return;
         const handler = (e: BeforeUnloadEvent) => {
@@ -55,7 +63,10 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
         window.addEventListener("beforeunload", handler);
         return () => window.removeEventListener("beforeunload", handler);
     }, [dirty]);
-    async function run(fn: () => Promise<void>) {
+    async function run(fn: () => Promise<void>, task: "save" | "reset" | "test") {
+        if (running.current) return;
+        running.current = true;
+        setTask(task);
         setError("");
         setBusy(true);
         try {
@@ -63,6 +74,8 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
         } catch (e) {
             setError(errorMessage(e));
         } finally {
+            running.current = false;
+            setTask(null);
             setBusy(false);
         }
     }
@@ -135,18 +148,20 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
                                         "恢复默认模板并覆盖自定义内容？",
                                     )
                                 )
-                                    run(async () => {
+                                    return run(async () => {
                                         await request(
                                             "mail/template/reset",
                                             { name },
                                             "post",
                                         );
-                                        await q.refetch();
-                                        await qc.invalidateQueries({
+                                        const reset = await q.refetch({ throwOnError: true });
+                                        setSubject((draft) => draft === subject ? reset.data.data.subject : draft);
+                                        setContent((draft) => draft === content ? reset.data.data.content : draft);
+                                        void qc.invalidateQueries({
                                             queryKey: ["mail-templates"],
                                         });
                                         setMessage("已恢复默认模板");
-                                    });
+                                    }, "reset");
                             }}
                         >
                             恢复默认
@@ -157,17 +172,23 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
                         onSubmit={(e) => {
                             e.preventDefault();
                             run(async () => {
+                                const saved = { name, subject, content };
                                 await request(
                                     "mail/template/save",
-                                    { name, subject, content },
+                                    saved,
                                     "post",
                                 );
-                                await q.refetch();
-                                await qc.invalidateQueries({
+                                const queryKey = ["mail-template", name];
+                                await qc.cancelQueries({ queryKey });
+                                qc.setQueryData(queryKey, (previous: any) => ({
+                                    ...previous,
+                                    data: { ...previous?.data, ...saved, customized: true },
+                                }));
+                                void qc.invalidateQueries({
                                     queryKey: ["mail-templates"],
                                 });
                                 setMessage("邮件模板已保存");
-                            });
+                            }, "save");
                         }}
                     >
                         <label htmlFor="mail-subject">邮件主题</label>
@@ -187,7 +208,7 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
                             />
                         </Suspense>
                         <div className="form-footer">
-                            <Button type="submit" disabled={busy || !dirty}>
+                            <Button type="submit" disabled={busy || !dirty} pending={task === "save"}>
                                 保存模板
                             </Button>
                         </div>
@@ -255,7 +276,7 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
                                     "post",
                                 );
                                 setMessage("测试邮件已发送");
-                            });
+                            }, "test");
                         }}
                     >
                         <input
@@ -269,6 +290,7 @@ export default function Mail({ embedded = false }: { embedded?: boolean }) {
                             type="submit"
                             variant="outline"
                             disabled={dirty || busy}
+                            pending={task === "test"}
                         >
                             发送测试邮件
                         </Button>

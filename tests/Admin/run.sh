@@ -43,6 +43,7 @@ if [[ "${SKIP_ADMIN_BROWSER:-0}" != 1 ]]; then
   ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/traffic.py
   ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/browser.py
   ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/responsiveness.py
+  ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/actions.py
 fi
 ADMIN_TEST_ORIGIN="http://$container_ip:7001" "$python_cmd" -u tests/Admin/api.py
 if [[ "${SKIP_ADMIN_BROWSER:-0}" != 1 ]]; then

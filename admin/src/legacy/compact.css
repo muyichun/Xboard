@@ -34,6 +34,13 @@
 .button { height: 30px; min-height: 30px; font-size: 13px; padding-inline: 10px; }
 .button-sm { height: 28px; min-height: 28px; }
 .button-icon { width: 28px; height: 28px; min-height: 28px; padding: 0; }
+.button { position: relative; }
+.button-content { display: inline-flex; align-items: center; justify-content: inherit; gap: inherit; min-width: 0; }
+.button[data-pending] { cursor: progress; opacity: 0.8; }
+.button[data-pending] .button-content { opacity: 0; }
+.button-spinner { position: absolute; left: calc(50% - 7.5px); top: calc(50% - 7.5px); }
+.button-error { color: var(--danger); font-size: 12px; white-space: normal; }
+.button.text-link { padding: 0; height: auto; min-height: 20px; border: 0; border-radius: 3px; background: transparent; justify-content: flex-start; text-align: left; font: inherit; }
 .list-toolbar { margin-bottom: 10px; gap: 6px; }
 .list-toolbar > .header-actions { gap: 6px; }
 .list-toolbar > .header-actions > .button-primary,
@@ -42,6 +49,9 @@
 .search-input { min-width: 160px; max-width: 240px; }
 .search-input input { font-size: 13px !important; }
 .table-scroll { border-radius: 6px; }
+.table-scroll[data-updating] { position: relative; cursor: progress; }
+.table-scroll[data-updating] table { opacity: 0.45; }
+.table-update-indicator { position: absolute; z-index: 1; top: 8px; right: 12px; padding: 3px 8px; border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 12px; pointer-events: none; }
 .table-scroll th { height: 34px; padding: 6px 9px; font-size: 12px; }
 .table-scroll td {
     height: 38px;
@@ -111,6 +121,26 @@
 .dialog-header p { margin-top: 4px; }
 .form-body { padding: 12px 16px; }
 .form-footer { padding: 10px 16px; }
+.field-group + .field-group { margin-top: 8px; padding-top: 6px; }
+.detail-body { padding: 14px 16px; }
+.detail-body h3 { margin: 10px 0; }
+.data-grid { gap: 10px 16px; }
+.data-grid > div { padding-bottom: 8px; }
+.data-grid dt { margin-bottom: 4px; }
+.detail-section dl > div { padding: 5px 0; gap: 12px; }
+.extension-grid { gap: 12px; }
+.extension-card { padding: 14px; }
+.extension-card p { margin: 10px 0 12px; line-height: 1.5; }
+.extension-card header { gap: 8px; }
+.extension-icon { width: 32px; height: 32px; border-radius: 6px; }
+.plugin-upload-area { padding: 20px 12px; gap: 8px; }
+.gateway-selector { padding: 10px 16px 0; }
+.theme-preview { padding: 12px 16px; }
+.notice { margin-block: 8px; padding: 8px 10px; font-size: 13px; }
+.panel-tools { padding: 10px 0; border: 0; }
+.mail-editor { gap: 8px; margin-block: 10px; }
+.mail-editor .form-footer { justify-content: flex-start; padding: 6px 0; border: 0; background: transparent; }
+.state { min-height: 128px; padding: 24px 12px; gap: 8px; }
 .settings-panel .form-footer {
     justify-content: flex-start;
     align-items: center;
@@ -121,7 +151,7 @@
 .settings-panel .field-group:last-child { border-bottom: 0; }
 .form-save-result { font-size: 12px; color: var(--metric-green); }
 @media (prefers-reduced-motion: no-preference) {
-    .saving-icon { animation: spin 0.8s linear infinite; }
+    .saving-icon, .button-spinner { animation: spin 0.8s linear infinite; }
 }
 .tabs { margin-bottom: 12px; }
 .tabs button { padding: 5px 10px; font-size: 13px; }
@@ -136,6 +166,11 @@
 }
 @media (min-width: 761px) {
     .legacy-shell.sidebar-collapsed { --panel-sidebar-width: 56px; }
+    .field input:not([type="checkbox"]), .field select, .mail-editor input { padding: 6px 9px; height: 32px; font-size: 13px; }
+    .field textarea { padding: 7px 9px; font-size: 13px; min-height: 76px; }
+    .switch-line { min-height: 32px; }
+    .multi-options { padding: 8px; gap: 6px 12px; }
+    .form-grid { gap: 10px 14px; }
 }
 @media (max-width: 760px) {
     .legacy-shell { --workspace-gutter: 12px; }

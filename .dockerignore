@@ -74,3 +74,5 @@ storage/laravels-timer-process.pid
 /.gitignore
 
 /.pnpm-store
+
+**/__pycache__

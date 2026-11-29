@@ -40,6 +40,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                     size="icon"
                     aria-label="刷新流量记录"
                     disabled={q.isFetching}
+                    pending={q.isFetching}
                     onClick={() => q.refetch()}
                 >
                     <RefreshCw size={15} />

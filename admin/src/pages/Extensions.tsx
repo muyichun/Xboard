@@ -143,13 +143,11 @@ export default function Extensions({
         setError,
     );
     async function refresh() {
-        await qc.invalidateQueries({ queryKey: ["extensions", kind] });
         if (kind === "plugins") {
-            await Promise.all([
-                qc.invalidateQueries({ queryKey: ["plugin-navigation"] }),
-                qc.invalidateQueries({ queryKey: ["payment-methods"] }),
-            ]);
+            void qc.invalidateQueries({ queryKey: ["plugin-navigation"] });
+            void qc.invalidateQueries({ queryKey: ["payment-methods"] });
         }
+        await qc.invalidateQueries({ queryKey: ["extensions", kind] });
     }
     async function uploadFile(file?: File) {
         if (!file || busy) return;

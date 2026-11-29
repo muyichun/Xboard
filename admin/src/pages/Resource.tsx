@@ -4,9 +4,9 @@ import { select } from "../modules/fields";
 import { highLoad } from "../lib/metrics";
 import { downloadBlob, time } from "../lib/utils";
 import { ActionMenu } from "../components/ActionMenu";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Plus,
     Search,
@@ -142,7 +142,8 @@ export default function Resource({
         : (m.params ?? {});
     const q = useQuery({
         queryKey: ["resource", m.id, query],
-        queryFn: () => request(m.endpoint, query, m.method || "get"),
+        queryFn: ({ signal }) => request(m.endpoint, query, m.method || "get", false, signal),
+        placeholderData: keepPreviousData,
         refetchInterval: m.id === "machines" ? 15000 : false,
     });
     const groups = useQuery({
@@ -242,12 +243,17 @@ export default function Resource({
         setPage(1);
         setSelected(new Set());
     }
-    async function refresh() {
-        await Promise.all([
-            qc.invalidateQueries({ queryKey: ["resource", m.id] }),
-            qc.invalidateQueries({ queryKey: ["options"] }),
-            qc.invalidateQueries({ queryKey: ["dashboard"] }),
-        ]);
+    function refresh() {
+        void qc.invalidateQueries({ queryKey: ["resource", m.id] });
+        void qc.invalidateQueries({ queryKey: ["dashboard"] });
+        const options: Record<string, string> = { plans: "plans", groups: "groups", machines: "machines", routes: "routes" };
+        const option = options[m.id];
+        if (option) void qc.invalidateQueries({ queryKey: ["options", option] });
+        if (m.id === "nodes") {
+            // Node edits also affect the server detail and binding picker caches.
+            for (const queryKey of [["machine-nodes"], ["machine-bind-options"], ["node-parent-options"], ["resource", "machines"]])
+                void qc.invalidateQueries({ queryKey });
+        }
     }
     function clearFilters() {
         setSearch("");
@@ -352,6 +358,9 @@ export default function Resource({
             setDetail({ kind: "machine", row: r });
             return;
         }
+        if (opening.current) return;
+        opening.current = true;
+        setError("");
         setBusy(true);
         try {
             let data = r;
@@ -367,10 +376,15 @@ export default function Resource({
         } catch (e) {
             setError(errorMessage(e));
         } finally {
+            opening.current = false;
             setBusy(false);
         }
     }
+    const opening = useRef(false);
     async function openEdit(r: Row) {
+        if (opening.current) return;
+        opening.current = true;
+        setError("");
         setBusy(true);
         try {
             let data = r;
@@ -383,6 +397,7 @@ export default function Resource({
         } catch (e) {
             setError(errorMessage(e));
         } finally {
+            opening.current = false;
             setBusy(false);
         }
     }
@@ -466,7 +481,7 @@ export default function Resource({
         setEdit(null);
         setSelected(new Set());
         setMessage(`${a?.label || "保存"}成功`);
-        await refresh();
+        refresh();
         if (!download && (a?.result || (m.id === "machines" && edit.create)))
             setDetail({ kind: "result", row: result.data ?? result });
     }
@@ -481,7 +496,7 @@ export default function Resource({
             );
             setOrder(null);
             setMessage("排序已保存");
-            await refresh();
+            refresh();
         } catch (e) {
             setError(errorMessage(e));
         }
@@ -888,6 +903,7 @@ export default function Resource({
                     size="icon"
                     aria-label="刷新列表"
                     onClick={() => q.refetch()}
+                    pending={q.isFetching}
                 >
                     <RefreshCw
                         size={16}
@@ -906,6 +922,7 @@ export default function Resource({
                 <>
                     <DataTable
                         rows={rows}
+                        loading={q.isPlaceholderData}
                         columns={m.columns
                             .filter((c) => !hidden.has(c.key))
                             .map((c) =>
@@ -961,7 +978,7 @@ export default function Resource({
                                 onToggle={toggle}
                                 togglePending={pendingIds.has(row.id)}
                                 onAction={(name, r) => {
-                                    if (name === "edit") openEdit(r);
+                                    if (name === "edit") return openEdit(r);
                                     else if (name === "machine")
                                         navigate(
                                             `/server/machine?machine_id=${r.machine_id}`,
@@ -1095,9 +1112,7 @@ export default function Resource({
                                                 .map((a) => ({
                                                     label: a.label,
                                                     danger: a.danger,
-                                                    onClick: () => {
-                                                        action(a, r);
-                                                    },
+                                                    onClick: () => action(a, r),
                                                 }))}
                                         />
                                     )}
@@ -1110,17 +1125,13 @@ export default function Resource({
                                             ? [
                                                   {
                                                       label: "编辑",
-                                                      onClick: () => {
-                                                          openEdit(r);
-                                                      },
+                                                      onClick: () => openEdit(r),
                                                   },
                                               ]
                                             : []),
                                         {
                                             label: "查看详情",
-                                            onClick: () => {
-                                                showDetail(r);
-                                            },
+                                            onClick: () => showDetail(r),
                                         },
                                         ...(m.actions || [])
                                             .filter(
@@ -1137,9 +1148,7 @@ export default function Resource({
                                             .map((a) => ({
                                                 label: a.label,
                                                 danger: a.danger,
-                                                onClick: () => {
-                                                    action(a, r);
-                                                },
+                                                onClick: () => action(a, r),
                                             })),
                                     ]}
                                 />
