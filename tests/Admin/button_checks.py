@@ -55,7 +55,14 @@ class Desk:
         await self.dialog.locator('[id="field-' + key + '"]').fill(str(value))
 
     async def select(self, key, value):
-        await self.dialog.locator('[id="field-' + key + '"]').select_option(str(value))
+        control = self.dialog.locator('[id="field-' + key + '"]')
+        if key == "type" and await control.evaluate("e => e.tagName === 'BUTTON'"):
+            await control.click()
+            await self.p.locator('.protocol-options [role="menuitem"]').filter(
+                has=self.p.locator('[data-protocol="' + str(value) + '"]')
+            ).click()
+        else:
+            await control.select_option(str(value))
 
     async def api(self, path, data=None):
         token = await self.p.evaluate(
@@ -1107,9 +1114,11 @@ async def nodes(d):
     await expect(d.dialog.locator("#field-machine_id")).to_have_value(
         str(machine["id"])
     )
-    kinds = await d.dialog.locator("#field-type option").evaluate_all(
-        "a=>a.map(b=>b.value).filter(Boolean)"
+    await d.click("协议类型", d.dialog)
+    kinds = await d.p.locator(".protocol-options [data-protocol]").evaluate_all(
+        "a=>a.map(b=>b.dataset.protocol)"
     )
+    await d.p.keyboard.press("Escape")
     assert len(kinds) == 11
     for i, kind in enumerate(kinds):
         if i:
@@ -1546,6 +1555,81 @@ async def legacy_controls(d):
         print("   旧版中文菜单及设置子页", len(expected), flush=True)
     finally:
         await ctx.close()
+
+
+@scenario
+async def node_editor(d):
+    await d.go("server/manage")
+    headers = await d.p.locator("thead th").all_text_contents()
+    assert next(i for i, h in enumerate(headers) if "部署方式" in h) < next(
+        i for i, h in enumerate(headers) if "地址" in h
+    )
+    await d.click("添加节点")
+    await d.fill("name", d.tag + "编辑器")
+    await d.fill("host", "node.invalid")
+    await d.fill("port", 443)
+    await d.click("同步到服务端口", d.dialog)
+    await expect(d.dialog.locator("#field-server_port")).to_have_value("443")
+    await d.fill("protocol_settings.tls_settings.server_name", "draft.invalid")
+    await d.select("type", "anytls")
+    await d.click("高级设置", d.dialog)
+    await expect(d.dialog.get_by_role("tab", name="多路复用", exact=True)).to_have_count(0)
+    await d.click("取消", d.dialog)
+    await d.select("type", "vless")
+    await expect(d.dialog.locator('[id="field-protocol_settings.tls_settings.server_name"]')).to_have_value("draft.invalid")
+    await expect(d.dialog.locator('[id="field-cert_config.cert_mode"]')).to_have_count(0)
+    saves = []
+    d.p.on("request", lambda r: saves.append(r.url) if r.method == "POST" and r.url.endswith("/server/manage/save") else None)
+
+    # The advanced modal edits a draft. Cancel restores values across all tabs.
+    await d.click("高级设置", d.dialog)
+    await d.select("cert_config.cert_mode", "content")
+    await d.fill("cert_config.domain", "cancel.invalid")
+    await d.dialog.get_by_role("tab", name="多路复用", exact=True).click()
+    await d.dialog.locator('[id="field-protocol_settings.multiplex.enabled"]').check()
+    await expect(d.dialog.locator('[id="field-protocol_settings.multiplex.protocol"]')).to_have_value("smux")
+    await expect(d.dialog.locator('[id="field-protocol_settings.multiplex.max_connections"]')).to_have_value("4")
+    await expect(d.dialog.locator('[id="field-protocol_settings.multiplex.brutal.up_mbps"]')).to_have_count(0)
+    await d.select("protocol_settings.multiplex.protocol", "yamux")
+    await d.p.keyboard.press("Escape")
+    await expect(d.p.get_by_role("dialog")).to_have_count(1)
+    await d.click("高级设置", d.dialog)
+    await expect(d.dialog.locator('[id="field-cert_config.cert_mode"]')).to_have_value("none")
+    await d.dialog.get_by_role("tab", name="多路复用", exact=True).click()
+    await expect(d.dialog.locator('[id="field-protocol_settings.multiplex.enabled"]')).not_to_be_checked()
+    await d.dialog.locator('[id="field-protocol_settings.multiplex.enabled"]').check()
+    await d.select("protocol_settings.multiplex.protocol", "yamux")
+    await d.fill("protocol_settings.multiplex.max_connections", 8)
+    await d.dialog.get_by_role("tab", name="自定义 Outbounds", exact=True).click()
+    await d.fill("custom_outbounds", "{invalid")
+    # Saving must navigate to an invalid hidden tab, without closing or posting.
+    await d.dialog.get_by_role("tab", name="TLS", exact=True).click()
+    await d.click("保存", d.dialog)
+    await expect(d.dialog.get_by_role("tab", name="自定义 Outbounds", exact=True)).to_have_attribute("aria-selected", "true")
+    await expect(d.dialog.get_by_role("alert")).to_contain_text("请输入有效的 JSON")
+    await d.fill("custom_outbounds", '[{"type":"direct","tag":"fixture"}]')
+    await d.click("保存", d.dialog)
+    await expect(d.p.get_by_role("dialog")).to_have_count(1)
+    await d.click("编辑协议", d.dialog)
+    await d.fill("protocol_settings.network_settings", '{"path":"/cancel"}')
+    await d.click("取消", d.dialog)
+    await d.click("编辑协议", d.dialog)
+    assert json.loads(await d.dialog.locator('[id="field-protocol_settings.network_settings"]').input_value()) == {}
+    await d.fill("protocol_settings.network_settings", '{"path":"/fixture"}')
+    await d.click("保存", d.dialog)
+    assert not saves, "Advanced panel must not save the node prematurely"
+    await d.save("server/manage/save")
+    record = next(r for r in records(await d.api("server/manage/getNodes")) if r["name"] == d.tag + "编辑器")
+    assert record["protocol_settings"]["multiplex"]["protocol"] == "yamux"
+    assert record["protocol_settings"]["multiplex"]["max_connections"] == 8
+    assert record["protocol_settings"]["tls_settings"]["server_name"] == "draft.invalid"
+    assert record["protocol_settings"]["network_settings"]["path"] == "/fixture"
+    assert record["custom_outbounds"] == [{"type": "direct", "tag": "fixture"}]
+    assert record["cert_config"]["cert_mode"] == "none"
+    assert len(saves) == 1
+    await d.row(d.tag + "编辑器").get_by_role("button", name=re.compile("^操作")).click()
+    await expect(d.p.get_by_role("menuitem", name="查看详情", exact=True)).to_have_count(0)
+    await d.p.keyboard.press("Escape")
 
 
 @scenario

@@ -34,6 +34,16 @@ export function editorFields(id: string, fields: Field[], creating = false): Fie
         const f = { ...field };
         if (["notices", "knowledge", "machines", "groups", "routes", "coupons", "user-create"].includes(profile)) f.group = "基本信息";
         if (profile === "nodes") {
+            const labels: Record<string, string> = {
+                rate: "基础倍率", transfer_enable: "流量限制 (GB)", code: "自定义节点ID（选填）",
+                host: "节点地址", server_port: "服务端口", tags: "节点标签", parent_id: "父级节点",
+                route_ids: "路由组", machine_id: "绑定服务器", rate_time_enable: "动态倍率",
+                "protocol_settings.tls": "安全性", "protocol_settings.network": "传输协议",
+            };
+            f.label = labels[f.key] || f.label;
+            if (f.key === "machine_id") f.options = [{ value: "", label: "独立部署" }, ...(f.options || [])];
+            if (f.key === "protocol_settings.flow") f.hint = undefined;
+            if (f.key === "rate_time_enable") f.hint = "按时间段调整流量倍率";
             if (["parent_id", "route_ids", "machine_id", "enabled"].includes(f.key)) f.group = "关联设置";
             else if (["__protocol_extra", "custom_outbounds", "custom_routes", "ips", "excludes", "code", "spectific_key"].includes(f.key)) f.group = "扩展参数";
             else if (!f.key.startsWith("protocol_settings.") && !f.key.startsWith("cert_config.")) f.group = "基本信息";

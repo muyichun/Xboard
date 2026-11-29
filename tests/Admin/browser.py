@@ -544,10 +544,11 @@ async def parity_checks(page, route, api, fill, save):
     await page.get_by_role("button", name="重置 ×", exact=True).click()
     await page.get_by_role("button", name="添加节点", exact=True).click()
     await fill("节点名称", "验收 AnyTLS")
-    await fill("连接地址", "test.invalid")
+    await fill("节点地址", "test.invalid")
     await fill("连接端口", "444")
     await page.get_by_role("button", name="同步到服务端口", exact=True).click()
-    await page.get_by_label("协议类型", exact=False).select_option("anytls")
+    await page.get_by_role("button", name="协议类型", exact=True).click()
+    await page.get_by_role("menuitem", name="AnyTLS", exact=True).click()
     picker = page.get_by_role("dialog").locator('[data-field="group_ids"] .multi-picker')
     option = picker.get_by_label("测试权限组", exact=True)
     await expect(option).to_be_hidden()
@@ -1035,10 +1036,10 @@ async def main():
             await route("nodes")
             await page.get_by_role("button", name="添加节点", exact=True).click()
             await fill("节点名称", "验收 VLESS")
-            await fill("连接地址", "test.invalid")
+            await fill("节点地址", "test.invalid")
             await fill("连接端口", "443")
             await page.get_by_role("button", name="同步到服务端口", exact=True).click()
-            await expect(page.get_by_label("监听端口", exact=False)).to_have_value(
+            await expect(page.locator("#field-server_port")).to_have_value(
                 "443"
             )
             await save()

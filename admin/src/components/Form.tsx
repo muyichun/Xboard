@@ -1,3 +1,6 @@
+import NodeEditor, { NodeEncryptionInput } from "../legacy/NodeEditor";
+import { ProtocolSelect } from "../legacy/NodeProtocol";
+import { nodePanelFor } from "../legacy/nodeEditorLayout";
 import type { FormLayout } from "../legacy/presentation";
 import VisibilitySwitch from "./VisibilitySwitch";
 import Markdown from "./Markdown";
@@ -133,7 +136,7 @@ export function OptionInput({
                 onChange(o?.value ?? null);
             }}
         >
-            <option value="">请选择</option>
+            {!choices.some(o => o.value === "") && <option value="">请选择</option>}
             {value != null &&
                 value !== "" &&
                 !choices.some((o) => String(o.value) === String(value)) && (
@@ -285,6 +288,423 @@ export function Form({
     const groups = [
         ...new Set(bodyFields.map((f) => f.group || "基本信息")),
     ];
+    const [nodePanel, setNodePanel] = useState<string | null>(null);
+    const renderField = (f: Field) => (
+        <div
+            className={`field ${["textarea", "json", "code", "tags", "multi", "lines", "markdown", "rewards", "time-ranges", "env"].includes(f.kind || "") ? "field-wide" : ""}`}
+            key={f.key}
+            data-field={f.key}
+            data-kind={f.kind || "text"}
+            data-span={f.span}
+        >
+            <div className="field-heading">
+                <label htmlFor={`field-${f.key}`}>
+                    {f.label}{f.required && <span className="required"> *</span>}
+                </label>
+                {(f.source === "groups" || (layout === "node" && f.key === "protocol_settings.padding_scheme")) && <FieldActions field={f} form={form} values={values} />}
+            </div>
+            <Controller
+                control={form.control}
+                name={f.key}
+                render={({ field }) => {
+                    const id = `field-${f.key}`;
+                    const SelectControl = layout === "node" && f.key === "type" ? ProtocolSelect : OptionInput;
+                    if (layout === "node" && f.key === "protocol_settings.encryption")
+                        return <NodeEncryptionInput id={id} value={field.value} onChange={field.onChange} />;
+                    if (layout === "node" && f.key === "protocol_settings.flow")
+                        return <select id={id} value={field.value || ""} onChange={field.onChange}>
+                            <option value="">无</option>
+                            <option value="xtls-rprx-vision">xtls-rprx-vision</option>
+                            {field.value && field.value !== "xtls-rprx-vision" && <option value={field.value}>{field.value}</option>}
+                        </select>;
+                    if (f.key === "parent_id")
+                        return (
+                            <ParentInput
+                                value={field.value}
+                                values={values}
+                                onChange={(
+                                    id,
+                                    rate,
+                                ) => {
+                                    field.onChange(
+                                        id,
+                                    );
+                                    if (
+                                        rate != null
+                                    )
+                                        form.setValue(
+                                            "rate",
+                                            rate,
+                                        );
+                                }}
+                            />
+                        );
+                    if (f.kind === "markdown")
+                        return (
+                            <Markdown
+                                id={id}
+                                value={
+                                    field.value ||
+                                    ""
+                                }
+                                onChange={
+                                    field.onChange
+                                }
+                            />
+                        );
+                    if (f.kind === "rewards")
+                        return (
+                            <Rewards
+                                value={field.value}
+                                onChange={
+                                    field.onChange
+                                }
+                            />
+                        );
+                    if (f.kind === "time-ranges")
+                        return (
+                            <TimeRanges
+                                value={field.value}
+                                onChange={
+                                    field.onChange
+                                }
+                            />
+                        );
+                    if (
+                        f.kind === "lines" ||
+                        f.kind === "env"
+                    )
+                        return (
+                            <textarea
+                                id={id}
+                                rows={5}
+                                value={
+                                    field.value ||
+                                    ""
+                                }
+                                onChange={
+                                    field.onChange
+                                }
+                            />
+                        );
+                    if (
+                        f.kind === "select" ||
+                        f.kind === "multi"
+                    )
+                        return (
+                            <div>
+                                <SelectControl
+                                    collapsed
+                                    id={id}
+                                    field={
+                                        f.key ===
+                                            "protocol_settings.tls" &&
+                                        ![
+                                            "vless",
+                                            "trojan",
+                                        ].includes(
+                                            values.type,
+                                        )
+                                            ? {
+                                                  ...f,
+                                                  options:
+                                                      f.options?.filter(
+                                                          (
+                                                              o,
+                                                          ) =>
+                                                              String(
+                                                                  o.value,
+                                                              ) !==
+                                                              "2",
+                                                      ),
+                                              }
+                                            : f
+                                    }
+                                    value={
+                                        field.value
+                                    }
+                                    onChange={(
+                                        v,
+                                    ) => {
+                                        if (
+                                            f.key ===
+                                                "type" &&
+                                            values.protocol_settings
+                                        )
+                                            protocolDrafts.current[
+                                                values.type
+                                            ] = {
+                                                protocol_settings:
+                                                    structuredClone(
+                                                        values.protocol_settings,
+                                                    ),
+                                                extra: values.__protocol_extra,
+                                            };
+                                        field.onChange(
+                                            v,
+                                        );
+                                        if (
+                                            f.key ===
+                                                "type" &&
+                                            fields.some(
+                                                (
+                                                    x,
+                                                ) =>
+                                                    x.key.startsWith(
+                                                        "protocol_settings.",
+                                                    ),
+                                            )
+                                        ) {
+                                            const defaults =
+                                                initialValues(
+                                                    fields.filter(
+                                                        (
+                                                            x,
+                                                        ) =>
+                                                            x.key ===
+                                                                "type" ||
+                                                            x.key.startsWith(
+                                                                "protocol_settings.",
+                                                            ),
+                                                    ),
+                                                    {
+                                                        type: v,
+                                                    },
+                                                );
+                                            form.setValue(
+                                                "protocol_settings",
+                                                protocolDrafts
+                                                    .current[
+                                                    String(
+                                                        v,
+                                                    )
+                                                ]
+                                                    ?.protocol_settings ||
+                                                    defaults.protocol_settings ||
+                                                    {},
+                                            );
+                                            form.setValue(
+                                                "__protocol_extra",
+                                                protocolDrafts
+                                                    .current[
+                                                    String(
+                                                        v,
+                                                    )
+                                                ]
+                                                    ?.extra ||
+                                                    "{}",
+                                            );
+                                        }
+                                    }}
+                                />
+                            </div>
+                        );
+                    if (f.kind === "visibility")
+                        return (
+                            <VisibilitySwitch
+                                id={id}
+                                visible={
+                                    Number(
+                                        field.value,
+                                    ) === 1
+                                }
+                                label={f.label}
+                                onChange={() =>
+                                    field.onChange(
+                                        Number(
+                                            field.value,
+                                        ) !== 1,
+                                    )
+                                }
+                            />
+                        );
+                    if (f.kind === "boolean")
+                        return (
+                            <label className="switch-line">
+                                <input
+                                    id={id}
+                                    type="checkbox"
+                                    role="switch"
+                                    checked={
+                                        !!field.value
+                                    }
+                                    onChange={(e) =>
+                                        field.onChange(
+                                            e.target
+                                                .checked,
+                                        )
+                                    }
+                                />
+                                <span className="sr-only">
+                                    {field.value
+                                        ? "已开启"
+                                        : "已关闭"}
+                                </span>
+                            </label>
+                        );
+                    if (f.kind === "tags")
+                        return (
+                            <Tags
+                                id={id}
+                                reservedTag={
+                                    f.reservedTag
+                                }
+                                value={field.value}
+                                onChange={
+                                    field.onChange
+                                }
+                            />
+                        );
+                    if (f.kind === "code")
+                        return (
+                            <Suspense
+                                fallback={
+                                    <Loading />
+                                }
+                            >
+                                <Editor
+                                    value={
+                                        field.value ||
+                                        ""
+                                    }
+                                    onChange={
+                                        field.onChange
+                                    }
+                                    language={
+                                        f.language ||
+                                        (f.key.includes(
+                                            "singbox",
+                                        )
+                                            ? "json"
+                                            : f.key.includes(
+                                                    "content",
+                                                ) ||
+                                                f.key.includes(
+                                                    "body",
+                                                )
+                                              ? "html"
+                                              : "yaml")
+                                    }
+                                />
+                            </Suspense>
+                        );
+                    if (
+                        f.kind === "textarea" ||
+                        f.kind === "json"
+                    )
+                        return (
+                            <textarea
+                                id={id}
+                                rows={
+                                    f.kind ===
+                                    "json"
+                                        ? 8
+                                        : 3
+                                }
+                                className={
+                                    f.kind ===
+                                    "json"
+                                        ? "code-input"
+                                        : ""
+                                }
+                                {...field}
+                                value={
+                                    field.value ??
+                                    ""
+                                }
+                            />
+                        );
+                    return (
+                        <input
+                            id={id}
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            type={
+                                f.kind ===
+                                "datetime"
+                                    ? "datetime-local"
+                                    : f.kind ===
+                                        "date"
+                                      ? "date"
+                                      : f.kind ===
+                                          "password"
+                                        ? "password"
+                                        : [
+                                                "number",
+                                                "money",
+                                                "bytes",
+                                            ].includes(
+                                                f.kind ||
+                                                    "",
+                                            )
+                                          ? "number"
+                                          : "text"
+                            }
+                            disabled={
+                                f.key === "rate" &&
+                                !!values.parent_id
+                            }
+                            step="any"
+                            min={f.min}
+                            value={
+                                field.value ?? ""
+                            }
+                            onChange={(e) =>
+                                field.onChange(
+                                    [
+                                        "number",
+                                        "money",
+                                        "bytes",
+                                    ].includes(
+                                        f.kind ||
+                                            "",
+                                    )
+                                        ? e.target
+                                              .value ===
+                                          ""
+                                            ? ""
+                                            : Number(
+                                                  e
+                                                      .target
+                                                      .value,
+                                              )
+                                        : e.target
+                                              .value,
+                                )
+                            }
+                            autoComplete={
+                                f.kind ===
+                                "password"
+                                    ? "new-password"
+                                    : "off"
+                            }
+                        />
+                    );
+                }}
+            />
+            {f !== priceField && f.source !== "groups" && !(layout === "node" && ["port", "protocol_settings.padding_scheme"].includes(f.key)) && <FieldActions
+                field={f}
+                form={form}
+                values={values}
+            />}
+            {f.hint && <small>{f.hint}</small>}
+            {get(form.formState.errors, f.key)
+                ?.message && (
+                <small
+                    role="alert"
+                    className="error"
+                >
+                    {String(
+                        get(
+                            form.formState.errors,
+                            f.key,
+                        ).message,
+                    )}
+                </small>
+            )}
+        </div>
+    );
     return (
         <form
             onSubmit={form.handleSubmit(async (v) => {
@@ -312,18 +732,22 @@ export function Form({
                     saving.current = false;
                     setSubmitting(false);
                 }
+            }, (errors) => {
+                if (layout !== "node") return;
+                const invalid = visibleFields.find(f => get(errors, f.key)?.message);
+                if (invalid && nodePanelFor(invalid.key)) setNodePanel(nodePanelFor(invalid.key));
             })}
             className={`edit-form form-${layout || "default"} ${layout === "plan" ? "plan-form" : ""}`}
         >
             <div className="form-body">
                 <Notice message={error} error />
                 {children}
-                {groups.map((group) => (
+                {layout === "node" ? <NodeEditor fields={fields} visibleFields={bodyFields}
+                    renderField={renderField} form={form} panel={nodePanel} setPanel={setNodePanel} /> : groups.map((group) => (
                     <section className="field-group" key={group} data-group={group}>
                         {layout !== "settings" &&
                             !(layout === "plan" && group === "套餐说明") &&
-                            !(layout === "node" && group === "基本信息") &&
-                            (groups.length > 1 || layout === "node") && (
+                            groups.length > 1 && (
                                 <h3>{group}</h3>
                             )}
                         {priceField && group === "销售价格" && <>
@@ -335,419 +759,15 @@ export function Form({
                                 .filter(
                                     (f) => (f.group || "基本信息") === group,
                                 )
-                                .map((f) => (
-                                    <div
-                                        className={`field ${["textarea", "json", "code", "tags", "multi", "lines", "markdown", "rewards", "time-ranges", "env"].includes(f.kind || "") ? "field-wide" : ""}`}
-                                        key={f.key}
-                                        data-field={f.key}
-                                        data-kind={f.kind || "text"}
-                                        data-span={f.span}
-                                    >
-                                        <div className="field-heading">
-                                            <label htmlFor={`field-${f.key}`}>
-                                                {f.label}{f.required && <span className="required"> *</span>}
-                                            </label>
-                                            {f.source === "groups" && <FieldActions field={f} form={form} values={values} />}
-                                        </div>
-                                        <Controller
-                                            control={form.control}
-                                            name={f.key}
-                                            render={({ field }) => {
-                                                const id = `field-${f.key}`;
-                                                if (f.key === "parent_id")
-                                                    return (
-                                                        <ParentInput
-                                                            value={field.value}
-                                                            values={values}
-                                                            onChange={(
-                                                                id,
-                                                                rate,
-                                                            ) => {
-                                                                field.onChange(
-                                                                    id,
-                                                                );
-                                                                if (
-                                                                    rate != null
-                                                                )
-                                                                    form.setValue(
-                                                                        "rate",
-                                                                        rate,
-                                                                    );
-                                                            }}
-                                                        />
-                                                    );
-                                                if (f.kind === "markdown")
-                                                    return (
-                                                        <Markdown
-                                                            id={id}
-                                                            value={
-                                                                field.value ||
-                                                                ""
-                                                            }
-                                                            onChange={
-                                                                field.onChange
-                                                            }
-                                                        />
-                                                    );
-                                                if (f.kind === "rewards")
-                                                    return (
-                                                        <Rewards
-                                                            value={field.value}
-                                                            onChange={
-                                                                field.onChange
-                                                            }
-                                                        />
-                                                    );
-                                                if (f.kind === "time-ranges")
-                                                    return (
-                                                        <TimeRanges
-                                                            value={field.value}
-                                                            onChange={
-                                                                field.onChange
-                                                            }
-                                                        />
-                                                    );
-                                                if (
-                                                    f.kind === "lines" ||
-                                                    f.kind === "env"
-                                                )
-                                                    return (
-                                                        <textarea
-                                                            id={id}
-                                                            rows={5}
-                                                            value={
-                                                                field.value ||
-                                                                ""
-                                                            }
-                                                            onChange={
-                                                                field.onChange
-                                                            }
-                                                        />
-                                                    );
-                                                if (
-                                                    f.kind === "select" ||
-                                                    f.kind === "multi"
-                                                )
-                                                    return (
-                                                        <div>
-                                                            <OptionInput
-                                                                collapsed
-                                                                id={id}
-                                                                field={
-                                                                    f.key ===
-                                                                        "protocol_settings.tls" &&
-                                                                    ![
-                                                                        "vless",
-                                                                        "trojan",
-                                                                    ].includes(
-                                                                        values.type,
-                                                                    )
-                                                                        ? {
-                                                                              ...f,
-                                                                              options:
-                                                                                  f.options?.filter(
-                                                                                      (
-                                                                                          o,
-                                                                                      ) =>
-                                                                                          String(
-                                                                                              o.value,
-                                                                                          ) !==
-                                                                                          "2",
-                                                                                  ),
-                                                                          }
-                                                                        : f
-                                                                }
-                                                                value={
-                                                                    field.value
-                                                                }
-                                                                onChange={(
-                                                                    v,
-                                                                ) => {
-                                                                    if (
-                                                                        f.key ===
-                                                                            "type" &&
-                                                                        values.protocol_settings
-                                                                    )
-                                                                        protocolDrafts.current[
-                                                                            values.type
-                                                                        ] = {
-                                                                            protocol_settings:
-                                                                                structuredClone(
-                                                                                    values.protocol_settings,
-                                                                                ),
-                                                                            extra: values.__protocol_extra,
-                                                                        };
-                                                                    field.onChange(
-                                                                        v,
-                                                                    );
-                                                                    if (
-                                                                        f.key ===
-                                                                            "type" &&
-                                                                        fields.some(
-                                                                            (
-                                                                                x,
-                                                                            ) =>
-                                                                                x.key.startsWith(
-                                                                                    "protocol_settings.",
-                                                                                ),
-                                                                        )
-                                                                    ) {
-                                                                        const defaults =
-                                                                            initialValues(
-                                                                                fields.filter(
-                                                                                    (
-                                                                                        x,
-                                                                                    ) =>
-                                                                                        x.key ===
-                                                                                            "type" ||
-                                                                                        x.key.startsWith(
-                                                                                            "protocol_settings.",
-                                                                                        ),
-                                                                                ),
-                                                                                {
-                                                                                    type: v,
-                                                                                },
-                                                                            );
-                                                                        form.setValue(
-                                                                            "protocol_settings",
-                                                                            protocolDrafts
-                                                                                .current[
-                                                                                String(
-                                                                                    v,
-                                                                                )
-                                                                            ]
-                                                                                ?.protocol_settings ||
-                                                                                defaults.protocol_settings ||
-                                                                                {},
-                                                                        );
-                                                                        form.setValue(
-                                                                            "__protocol_extra",
-                                                                            protocolDrafts
-                                                                                .current[
-                                                                                String(
-                                                                                    v,
-                                                                                )
-                                                                            ]
-                                                                                ?.extra ||
-                                                                                "{}",
-                                                                        );
-                                                                    }
-                                                                }}
-                                                            />
-                                                        </div>
-                                                    );
-                                                if (f.kind === "visibility")
-                                                    return (
-                                                        <VisibilitySwitch
-                                                            id={id}
-                                                            visible={
-                                                                Number(
-                                                                    field.value,
-                                                                ) === 1
-                                                            }
-                                                            label={f.label}
-                                                            onChange={() =>
-                                                                field.onChange(
-                                                                    Number(
-                                                                        field.value,
-                                                                    ) !== 1,
-                                                                )
-                                                            }
-                                                        />
-                                                    );
-                                                if (f.kind === "boolean")
-                                                    return (
-                                                        <label className="switch-line">
-                                                            <input
-                                                                id={id}
-                                                                type="checkbox"
-                                                                role="switch"
-                                                                checked={
-                                                                    !!field.value
-                                                                }
-                                                                onChange={(e) =>
-                                                                    field.onChange(
-                                                                        e.target
-                                                                            .checked,
-                                                                    )
-                                                                }
-                                                            />
-                                                            <span className="sr-only">
-                                                                {field.value
-                                                                    ? "已开启"
-                                                                    : "已关闭"}
-                                                            </span>
-                                                        </label>
-                                                    );
-                                                if (f.kind === "tags")
-                                                    return (
-                                                        <Tags
-                                                            id={id}
-                                                            reservedTag={
-                                                                f.reservedTag
-                                                            }
-                                                            value={field.value}
-                                                            onChange={
-                                                                field.onChange
-                                                            }
-                                                        />
-                                                    );
-                                                if (f.kind === "code")
-                                                    return (
-                                                        <Suspense
-                                                            fallback={
-                                                                <Loading />
-                                                            }
-                                                        >
-                                                            <Editor
-                                                                value={
-                                                                    field.value ||
-                                                                    ""
-                                                                }
-                                                                onChange={
-                                                                    field.onChange
-                                                                }
-                                                                language={
-                                                                    f.language ||
-                                                                    (f.key.includes(
-                                                                        "singbox",
-                                                                    )
-                                                                        ? "json"
-                                                                        : f.key.includes(
-                                                                                "content",
-                                                                            ) ||
-                                                                            f.key.includes(
-                                                                                "body",
-                                                                            )
-                                                                          ? "html"
-                                                                          : "yaml")
-                                                                }
-                                                            />
-                                                        </Suspense>
-                                                    );
-                                                if (
-                                                    f.kind === "textarea" ||
-                                                    f.kind === "json"
-                                                )
-                                                    return (
-                                                        <textarea
-                                                            id={id}
-                                                            rows={
-                                                                f.kind ===
-                                                                "json"
-                                                                    ? 8
-                                                                    : 3
-                                                            }
-                                                            className={
-                                                                f.kind ===
-                                                                "json"
-                                                                    ? "code-input"
-                                                                    : ""
-                                                            }
-                                                            {...field}
-                                                            value={
-                                                                field.value ??
-                                                                ""
-                                                            }
-                                                        />
-                                                    );
-                                                return (
-                                                    <input
-                                                        id={id}
-                                                        name={field.name}
-                                                        ref={field.ref}
-                                                        onBlur={field.onBlur}
-                                                        type={
-                                                            f.kind ===
-                                                            "datetime"
-                                                                ? "datetime-local"
-                                                                : f.kind ===
-                                                                    "date"
-                                                                  ? "date"
-                                                                  : f.kind ===
-                                                                      "password"
-                                                                    ? "password"
-                                                                    : [
-                                                                            "number",
-                                                                            "money",
-                                                                            "bytes",
-                                                                        ].includes(
-                                                                            f.kind ||
-                                                                                "",
-                                                                        )
-                                                                      ? "number"
-                                                                      : "text"
-                                                        }
-                                                        disabled={
-                                                            f.key === "rate" &&
-                                                            !!values.parent_id
-                                                        }
-                                                        step="any"
-                                                        min={f.min}
-                                                        value={
-                                                            field.value ?? ""
-                                                        }
-                                                        onChange={(e) =>
-                                                            field.onChange(
-                                                                [
-                                                                    "number",
-                                                                    "money",
-                                                                    "bytes",
-                                                                ].includes(
-                                                                    f.kind ||
-                                                                        "",
-                                                                )
-                                                                    ? e.target
-                                                                          .value ===
-                                                                      ""
-                                                                        ? ""
-                                                                        : Number(
-                                                                              e
-                                                                                  .target
-                                                                                  .value,
-                                                                          )
-                                                                    : e.target
-                                                                          .value,
-                                                            )
-                                                        }
-                                                        autoComplete={
-                                                            f.kind ===
-                                                            "password"
-                                                                ? "new-password"
-                                                                : "off"
-                                                        }
-                                                    />
-                                                );
-                                            }}
-                                        />
-                                        {f !== priceField && f.source !== "groups" && <FieldActions
-                                            field={f}
-                                            form={form}
-                                            values={values}
-                                        />}
-                                        {f.hint && <small>{f.hint}</small>}
-                                        {get(form.formState.errors, f.key)
-                                            ?.message && (
-                                            <small
-                                                role="alert"
-                                                className="error"
-                                            >
-                                                {String(
-                                                    get(
-                                                        form.formState.errors,
-                                                        f.key,
-                                                    ).message,
-                                                )}
-                                            </small>
-                                        )}
-                                    </div>
-                                ))}
+                                .map(renderField)}
                         </div>
                     </section>
                 ))}
                 {afterFields}
             </div>
             <footer className="form-footer">
+                {layout === "node" && <Button type="button" variant="outline" className="node-advanced-button"
+                    onClick={() => setNodePanel("cert")}>高级设置</Button>}
                 {footerField && seed.id != null && <label className="plan-sync" title={footerField.hint}>
                     <Controller control={form.control} name={footerField.key} render={({ field }) => (
                         <input id={`field-${footerField.key}`} type="checkbox" checked={!!field.value}

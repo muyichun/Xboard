@@ -118,6 +118,7 @@ legacyNodeFields.push(
         min: 0,
         hint: "留空使用 BBR",
     }),
+    p(["hysteria"], "hop_interval", "Hop 间隔 (秒)", "number", { min: 0 }),
     p(["hysteria"], "obfs.open", "启用混淆", "boolean"),
     p(["hysteria"], "obfs.type", "混淆类型", "text", {
         default: "salamander",
@@ -203,7 +204,9 @@ for (const [key, label, kind, defaultValue] of [
                         : undefined,
                 show: (v) =>
                     key === "enabled" ||
-                    !!v.protocol_settings?.multiplex?.enabled,
+                    (!!v.protocol_settings?.multiplex?.enabled &&
+                        (!key.startsWith("brutal.") || key === "brutal.enabled" ||
+                            !!v.protocol_settings?.multiplex?.brutal?.enabled)),
             },
         ),
     );

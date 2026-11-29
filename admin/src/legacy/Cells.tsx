@@ -1,3 +1,4 @@
+import { ProtocolBadge } from "./NodeProtocol";
 import { canReviewCommission } from "../lib/orders";
 import { Copy as CopyIcon, Check } from "lucide-react";
 import type { Row, Column } from "../lib/types";
@@ -409,7 +410,7 @@ export function Cell({
                         </Button>
                     </div>
                     <small>
-                        {r.type}
+                        <ProtocolBadge type={r.type} />
                         {r.parent_id ? " · 子节点" : ""}
                     </small>
                 </div>

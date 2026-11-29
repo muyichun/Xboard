@@ -1133,10 +1133,10 @@ export default function Resource({
                                                   },
                                               ]
                                             : []),
-                                        {
+                                        ...(m.id === "nodes" ? [] : [{
                                             label: "查看详情",
                                             onClick: () => showDetail(r),
-                                        },
+                                        }]),
                                         ...(m.actions || [])
                                             .filter(
                                                 (a) =>
@@ -1183,7 +1183,7 @@ export default function Resource({
                 onClose={() => setEdit(null)}
                 title={
                     activeAction?.label ||
-                    (m.id === "machines" && !edit?.create
+                    (m.id === "nodes" ? (edit?.create ? "新建节点" : "编辑节点") : m.id === "machines" && !edit?.create
                         ? "编辑服务器"
                         : edit?.create
                           ? `添加${m.title}`

@@ -227,7 +227,7 @@
 /* Distinct legacy editors: small utility forms, paired business fields, large article body. */
 .editor-default { width: min(576px, calc(100vw - 32px)); }
 .editor-simple { width: min(480px, calc(100vw - 32px)); }
-.editor-node { width: min(640px, calc(100vw - 32px)); }
+.editor-node { width: min(576px, calc(100vw - 32px)); }
 .editor-user, .editor-gift { width: min(768px, calc(100vw - 32px)); }
 .editor-coupon { width: min(672px, calc(100vw - 32px)); }
 .editor-content { width: min(896px, calc(100vw - 32px)); }
@@ -289,14 +289,65 @@
     .switch-line input[role="switch"]:checked::before { background: HighlightText; }
 }
 
-/* The node protocol selector occupies the same place as the legacy dialog. */
-.form-node [data-field="type"] { position: absolute; top: 10px; right: 52px; width: 160px; }
-.form-node [data-field="type"] .field-heading { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
-.form-node [data-field="rate_time_enable"] { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-.form-node [data-field="rate_time_enable"] .switch-line { min-height: 24px; }
 .dialog-backdrop { backdrop-filter: none; background: #0009; }
+
+/* Legacy node editor: colored protocols, compact basics, draft-only advanced panels. */
+.dialog-header-actions:empty { display: none; }
+.dialog-header-actions { margin-left: auto; }
+.editor-node .dialog-header { align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--hover); }
+.editor-node .dialog-header h2 { white-space: nowrap; }
+.editor-node[data-nested-dialog-open] { opacity: .45; }
+.editor-node [data-field="type"] .field-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.protocol-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 5px; border: 1px solid color-mix(in srgb, var(--protocol-color) 32%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--protocol-color) 10%, transparent); color: var(--text); font-size: 11px; font-weight: 500; white-space: nowrap; line-height: 16px; }
+.protocol-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--protocol-color); }
+.protocol-select { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 128px; height: 30px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); }
+.protocol-select .protocol-badge, .protocol-options .protocol-badge { border: 0; background: transparent; padding: 0; font-size: 12px; }
+.protocol-options { min-width: 172px; max-height: min(440px, 70dvh); overflow-y: auto; }
+.protocol-positioner { z-index: 140; }
+.protocol-options [role="menuitem"] { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 30px; }
+.form-node .form-body { padding: 12px 14px; }
+.node-fields { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+.node-field-slot { grid-column: 1 / -1; min-width: 0; position: relative; }
+.node-field-name { grid-column: span 9; }
+.node-field-rate { grid-column: span 3; }
+.node-field-transfer_enable, .node-field-code, .node-field-port, .node-field-server_port { grid-column: span 6; }
+.node-field-protocol_settings-tls-server_name, .node-field-protocol_settings-tls_settings-server_name { grid-column: span 8; }
+.node-field-protocol_settings-tls-allow_insecure, .node-field-protocol_settings-tls_settings-allow_insecure { grid-column: span 4; align-self: end; display: flex; align-items: center; min-height: 32px; }
+.node-field-port { padding-right: 14px; }
+.node-field-server_port { padding-left: 14px; }
+.node-port-sync { position: absolute; right: -18px; top: 24px; width: 24px; min-height: 30px; padding: 0; }
+.node-field-rate input { padding-right: 24px; }
+.node-field-rate::after { content: "×"; position: absolute; right: 10px; top: 29px; color: var(--muted); pointer-events: none; }
+.node-fields .field-heading > label, .node-advanced .field-heading > label { font-size: 13px; }
+:is(.node-fields, .node-advanced-body) .field[data-kind="boolean"] { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
+:is(.node-fields, .node-advanced-body) .field[data-kind="boolean"] .switch-line { grid-column: 2; grid-row: 1 / 3; min-height: 22px; }
+:is(.node-fields, .node-advanced-body) .field[data-kind="boolean"] > small { grid-column: 1; }
+:is(.node-fields, .node-advanced-body) :is([data-field="rate_time_enable"], [data-field$=".ech.enabled"], [data-field="protocol_settings.multiplex.enabled"], [data-field="protocol_settings.encryption"]) { border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; background: var(--hover); }
+.node-network-action { position: absolute; top: 0; right: 0; height: 20px; min-height: 20px; padding: 0; font-size: 12px; }
+.node-field-protocol_settings-network .field-heading { padding-right: 70px; }
+.node-fields [data-field="protocol_settings.encryption"] { position: relative; }
+.node-encryption > .switch-line { position: absolute; top: 8px; right: 10px; }
+.node-encryption-keys { display: grid; gap: 8px; padding-top: 6px; }
+.node-encryption-keys label { display: grid; gap: 4px; font-size: 12px; }
+.form-node .form-footer, .node-advanced .form-footer { padding: 10px 14px; border-top: 1px solid var(--border); background: var(--hover); }
+.node-advanced-button { margin-right: auto; }
+.node-advanced-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); padding: 0 14px; gap: 12px; flex-shrink: 0; }
+.node-advanced-tabs button { padding: 10px 0 8px; border-bottom: 2px solid transparent; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.node-advanced-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); }
+.node-advanced-body { display: grid; gap: 12px; padding: 14px; min-height: 110px; overflow: auto; }
+.node-advanced-body textarea { min-height: 150px; width: 100%; }
 @media (max-width: 480px) {
-    .form-node [data-field="type"] { width: 116px; top: 12px; right: 48px; }
+    .editor-node { width: calc(100vw - 20px); }
+    .editor-node .dialog-header { padding-inline: 12px; }
+    .protocol-select { min-width: 118px; min-height: 36px; }
+    .protocol-options [role="menuitem"] { min-height: 36px; }
+    .node-field-name { grid-column: span 8; }
+    .node-field-rate { grid-column: span 4; }
+    .node-port-sync { min-height: 38px; }
+    .node-fields .field-heading > label { font-size: 12px; }
+    .node-field-protocol_settings-tls-server_name, .node-field-protocol_settings-tls_settings-server_name,
+    .node-field-protocol_settings-tls-allow_insecure, .node-field-protocol_settings-tls_settings-allow_insecure { grid-column: 1 / -1; }
+    .node-advanced-tabs { gap: 10px; }
 }
 
 .extension-toolbar > input, .extension-toolbar > select { height: 32px; padding-block: 5px; }
