@@ -298,6 +298,81 @@ export default function Extensions({
             setBusy(false);
         }
     }
+    const toolbarActions = (
+        <>
+            {kind === "payments" ? (
+                <div className="header-actions">
+                    <Button
+                        variant="outline"
+                        onClick={() => setSorting(true)}
+                        disabled={!rows.length}
+                    >
+                        调整排序
+                    </Button>
+                    <Button
+                        onClick={async () => {
+                            try {
+                                const r = await request(
+                                    "payment/getPaymentMethods",
+                                );
+                                setEdit({
+                                    title: "选择支付渠道",
+                                    fields: [
+                                        f("payment", "支付渠道", "select", {
+                                            required: true,
+                                            options: (r.data || []).map(
+                                                (s: string) => ({
+                                                    value: s,
+                                                    label: s,
+                                                }),
+                                            ),
+                                        }),
+                                    ],
+                                    values: {},
+                                    row: {},
+                                    mode: "choose",
+                                });
+                            } catch (e) {
+                                setError(errorMessage(e));
+                            }
+                        }}
+                    >
+                        <Plus size={16} />
+                        添加支付方式
+                    </Button>
+                </div>
+            ) : (
+                <>
+                    <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                            if (kind === "plugins") {
+                                setError("");
+                                setUploadOpen(true);
+                            } else {
+                                upload.current?.click();
+                            }
+                        }}
+                    >
+                        <Upload size={16} />
+                        上传{kind === "plugins" ? "插件" : "主题"}
+                    </Button>
+                    <input
+                        hidden
+                        ref={upload}
+                        type="file"
+                        accept=".zip"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            void uploadFile(file);
+                        }}
+                    />
+                </>
+            )}
+        </>
+    );
     return (
         <>
             <header className="page-header">
@@ -312,81 +387,11 @@ export default function Extensions({
                               : "配置支付渠道、通知域名与手续费"}
                     </p>
                 </div>
-                {kind === "payments" ? (
-                    <div className="header-actions">
-                        <Button
-                            variant="outline"
-                            onClick={() => setSorting(true)}
-                            disabled={!rows.length}
-                        >
-                            调整排序
-                        </Button>
-                        <Button
-                            onClick={async () => {
-                                try {
-                                    const r = await request(
-                                        "payment/getPaymentMethods",
-                                    );
-                                    setEdit({
-                                        title: "选择支付渠道",
-                                        fields: [
-                                            f("payment", "支付渠道", "select", {
-                                                required: true,
-                                                options: (r.data || []).map(
-                                                    (s: string) => ({
-                                                        value: s,
-                                                        label: s,
-                                                    }),
-                                                ),
-                                            }),
-                                        ],
-                                        values: {},
-                                        row: {},
-                                        mode: "choose",
-                                    });
-                                } catch (e) {
-                                    setError(errorMessage(e));
-                                }
-                            }}
-                        >
-                            <Plus size={16} />
-                            添加支付方式
-                        </Button>
-                    </div>
-                ) : (
-                    <>
-                        <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => {
-                                if (kind === "plugins") {
-                                    setError("");
-                                    setUploadOpen(true);
-                                } else {
-                                    upload.current?.click();
-                                }
-                            }}
-                        >
-                            <Upload size={16} />
-                            上传{kind === "plugins" ? "插件" : "主题"}
-                        </Button>
-                        <input
-                            hidden
-                            ref={upload}
-                            type="file"
-                            accept=".zip"
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                e.target.value = "";
-                                void uploadFile(file);
-                            }}
-                        />
-                    </>
-                )}
             </header>
             <Notice message={message} />
             <Notice message={uploadOpen ? "" : error} error />
-            <div className="toolbar list-toolbar">
+            <div className={`toolbar list-toolbar extension-toolbar extension-toolbar-${kind}`}>
+                {kind === "payments" && toolbarActions}
                 <input
                     aria-label="搜索扩展"
                     placeholder={
@@ -427,6 +432,7 @@ export default function Extensions({
                         重置
                     </Button>
                 )}
+                {kind !== "payments" && toolbarActions}
             </div>
             {kind === "plugins" && (
                 <div className="tabs">
@@ -823,6 +829,7 @@ export default function Extensions({
                 open={!!edit}
                 onClose={() => setEdit(null)}
                 title={edit?.title || "配置"}
+                className="editor-dialog editor-simple"
                 wide
             >
                 {edit?.mode === "payment" && (
@@ -868,6 +875,7 @@ export default function Extensions({
                             draft.current = v;
                         }}
                         fields={edit.fields}
+                        layout="simple"
                         seed={edit.values}
                         onCancel={() => setEdit(null)}
                         onSubmit={async (v) => {

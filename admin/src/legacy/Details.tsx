@@ -1,3 +1,4 @@
+import { orderStatusTones, commissionStatusTones } from "../lib/status";
 import { loadMetrics } from "../lib/metrics";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,10 +38,14 @@ export function DetailGrid({
                         {fields.map(([key, label, format]) => {
                             const v = get(data, key);
                             return (
-                                <div key={key}>
+                                <div key={key} data-key={key}>
                                     <dt>{label}</dt>
                                     <dd>
-                                        {format === "time" ? (
+                                        {format === "commission-status" ? (
+                                            <Status tone={commissionStatusTones[String(v)]}>
+                                                {["待确认", "发放中", "有效", "无效"][Number(v)] || "未知"}
+                                            </Status>
+                                        ) : format === "time" ? (
                                             time(v)
                                         ) : format === "bytes" ? (
                                             bytes(v)
@@ -142,48 +147,48 @@ export function UserDetails({ user }: { user: Row }) {
 }
 export function OrderDetails({ order: r }: { order: Row }) {
     return (
-        <DetailGrid
-            data={{
-                ...r,
-                period_name: periods[r.period] || r.period,
-                status_name: ["待支付", "开通中", "已取消", "已完成", "已折抵"][
-                    r.status
-                ],
-                commission_name: ["待确认", "发放中", "有效", "无效"][
-                    r.commission_status
-                ],
-            }}
-            groups={{
-                基本信息: [
-                    ["trade_no", "订单号"],
-                    ["user.email", "用户邮箱"],
-                    ["plan.name", "订阅计划"],
-                    ["period_name", "周期"],
-                    ["status_name", "订单状态"],
-                    ["callback_no", "回调单号"],
-                ],
-                金额信息: [
-                    ["total_amount", "支付金额", "money"],
-                    ["balance_amount", "余额支付", "money"],
-                    ["discount_amount", "优惠金额", "money"],
-                    ["refund_amount", "退款金额", "money"],
-                    ["surplus_amount", "折抵金额", "money"],
-                    ["surplus_credit", "折抵余额", "money"],
-                ],
-                时间信息: [
-                    ["created_at", "创建时间", "time"],
-                    ["updated_at", "更新时间", "time"],
-                    ["paid_at", "支付时间", "time"],
-                ],
-                佣金信息: [
-                    ["commission_name", "佣金状态"],
-                    ["commission_balance", "佣金金额", "money"],
-                    ["actual_commission_balance", "实际佣金", "money"],
-                    ["invite_user.email", "邀请人邮箱"],
-                    ["invite_user_id", "邀请人ID"],
-                ],
-            }}
-        />
+        <div className="order-details">
+            <div className="order-summary">
+                <span>订单号：{r.trade_no}</span><Copy value={r.trade_no} />
+                <Status tone={orderStatusTones[String(r.status)]}>
+                    {["待支付", "开通中", "已取消", "已完成", "已折抵"][Number(r.status)] || "未知"}
+                </Status>
+            </div>
+            <DetailGrid
+                data={{
+                    ...r,
+                    period_name: periods[r.period] || r.period,
+                }}
+                groups={{
+                    基本信息: [
+                        ["user.email", "用户邮箱"],
+                        ["plan.name", "订阅计划"],
+                        ["period_name", "周期"],
+                        ["callback_no", "回调单号"],
+                    ],
+                    金额信息: [
+                        ["total_amount", "支付金额", "money"],
+                        ["balance_amount", "余额支付", "money"],
+                        ["discount_amount", "优惠金额", "money"],
+                        ["refund_amount", "退款金额", "money"],
+                        ["surplus_amount", "折抵金额", "money"],
+                        ["surplus_credit", "折抵余额", "money"],
+                    ],
+                    时间信息: [
+                        ["created_at", "创建时间", "time"],
+                        ["updated_at", "更新时间", "time"],
+                        ["paid_at", "支付时间", "time"],
+                    ],
+                    佣金信息: [
+                        ["commission_status", "佣金状态", "commission-status"],
+                        ["commission_balance", "佣金金额", "money"],
+                        ["actual_commission_balance", "实际佣金", "money"],
+                        ["invite_user.email", "邀请人邮箱"],
+                        ["invite_user_id", "邀请人ID"],
+                    ],
+                }}
+            />
+        </div>
     );
 }
 export { TrafficRecords } from "./TrafficRecords";

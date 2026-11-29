@@ -1,12 +1,12 @@
 /* Match the established Chinese admin navigation, spacing and control hierarchy. */
 :root {
-    --bg: #f8fafc;
+    --bg: #fff;
     --surface: #fff;
-    --text: #0f172a;
+    --text: #020817;
     --muted: #64748b;
     --border: #e2e8f0;
-    --accent: #172554;
-    --accent-soft: #e9eef7;
+    --accent: #0f172a;
+    --accent-soft: #f1f5f9;
     --hover: #f1f5f9;
     --chart-income: #2563eb;
     --chart-commission: #0f766e;
@@ -24,8 +24,8 @@
         sans-serif;
 }
 .dark {
-    --bg: #060c19;
-    --surface: #0a1222;
+    --bg: #020817;
+    --surface: #020817;
     --text: #f8fafc;
     --muted: #9aabc2;
     --border: #243248;

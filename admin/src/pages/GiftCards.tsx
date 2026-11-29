@@ -14,7 +14,7 @@ export default function GiftCards() {
         enabled: tab === "statistics",
     });
     return (
-        <>
+        <div className="gift-workspace">
             <header className="page-header">
                 <div>
                     <h1>礼品卡管理</h1>
@@ -68,6 +68,6 @@ export default function GiftCards() {
                     )}
                 />
             )}
-        </>
+        </div>
     );
 }

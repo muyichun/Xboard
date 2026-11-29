@@ -1,3 +1,4 @@
+import { editorFields, editorLayout } from "../legacy/presentation";
 import { useRowToggle } from "../lib/useRowToggle";
 import VisibilitySwitch from "../components/VisibilitySwitch";
 import { select } from "../modules/fields";
@@ -445,11 +446,13 @@ export default function Resource({
             : row;
     }
     const activeAction = edit?.action || (edit?.create ? m.create : undefined),
-        fields = edit?.action
+        rawFields = edit?.action
             ? edit.action.fields || []
             : edit?.create
               ? m.create?.fields || m.fields || []
               : m.fields || [];
+    const fields = editorFields(edit?.action ? "action" : m.id, rawFields, edit?.create);
+    const formLayout = edit?.action ? "default" : editorLayout(m.id, edit?.create);
     async function submit(values: Row) {
         if (!edit) return;
         const a = activeAction,
@@ -530,6 +533,7 @@ export default function Resource({
     return (
         <>
             <header
+                data-page={m.id}
                 className={`page-header ${embedded ? "embedded-header" : ""}`}
             >
                 <div>
@@ -1183,17 +1187,17 @@ export default function Resource({
                         ? "编辑服务器"
                         : edit?.create
                           ? `添加${m.title}`
-                          : `编辑${m.title}`)
+                          : `编辑${m.title.replace(/管理$/, "")}`)
                 }
                 description={activeAction?.confirm}
                 wide={fields.length > 5}
-                className={m.id === "plans" && !edit?.action ? "plan-dialog" : undefined}
+                className={`editor-dialog editor-${formLayout} editor-resource-${m.id}`}
             >
                 {edit && (
                     <Form
                         key={`${edit.create}-${edit.row.id}-${activeAction?.endpoint}`}
                         fields={fields}
-                        layout={m.id === "plans" && !edit?.action ? "plan" : undefined}
+                        layout={formLayout}
                         afterFields={
                             m.id === "machines" &&
                             !edit.create &&
@@ -1260,7 +1264,8 @@ export default function Resource({
                     }
                     wide
                     className={
-                        detail?.kind === "user-traffic" ? "traffic-dialog" : ""
+                        detail?.kind === "user-traffic" ? "traffic-dialog"
+                            : detail?.kind === "orders" ? "order-dialog" : ""
                     }
                     description={
                         detail?.kind === "user-traffic"

@@ -1,3 +1,4 @@
+import type { FormLayout } from "../legacy/presentation";
 import VisibilitySwitch from "./VisibilitySwitch";
 import Markdown from "./Markdown";
 import { Tags, Rewards, TimeRanges } from "../legacy/FormControls";
@@ -27,8 +28,10 @@ export function OptionInput({
     field,
     value,
     onChange,
+    collapsed = false,
 }: {
     id?: string;
+    collapsed?: boolean;
     field: Field;
     value: any;
     onChange: (v: any) => void;
@@ -49,13 +52,14 @@ export function OptionInput({
               }))
             : []),
     ];
+    const picker = useRef<HTMLDetailsElement>(null);
     if (field.kind === "multi") {
         value = Array.isArray(value)
             ? value
             : value == null || value === ""
               ? []
               : [value];
-        return (
+        const content = (
             <div className="multi-options">
                 {q.isError && <span className="error">选项加载失败</span>}
                 {choices.length === 0 ? (
@@ -85,6 +89,36 @@ export function OptionInput({
                     ))
                 )}
             </div>
+        );
+        return collapsed ? (
+            <details
+                className="multi-picker"
+                ref={picker}
+                onBlur={(e) => {
+                    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+                        e.currentTarget.open = false;
+                }}
+                onKeyDown={(e) => {
+                    if (e.key === "Escape" && picker.current?.open) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        picker.current.open = false;
+                        picker.current.querySelector("summary")?.focus();
+                    }
+                }}
+            >
+                <summary id={id} aria-label={field.label}>
+                    <span className={value.length ? undefined : "muted"}>
+                        {value.length
+                            ? value.map((v: any) => choices.find((o) =>
+                                String(o.value) === String(v))?.label || String(v)).join("、")
+                            : q.isLoading ? "加载中…" : "请选择"}
+                    </span>
+                </summary>
+                {content}
+            </details>
+        ) : (
+            content
         );
     }
     return (
@@ -134,7 +168,7 @@ export function Form({
     afterFields?: React.ReactNode;
     onDraft?: (v: Row) => void;
     successMessage?: string;
-    layout?: "plan";
+    layout?: FormLayout;
 }) {
     const [error, setError] = useState("");
     const schema = useMemo(
@@ -279,14 +313,19 @@ export function Form({
                     setSubmitting(false);
                 }
             })}
-            className={`edit-form ${layout === "plan" ? "plan-form" : ""}`}
+            className={`edit-form form-${layout || "default"} ${layout === "plan" ? "plan-form" : ""}`}
         >
             <div className="form-body">
                 <Notice message={error} error />
                 {children}
                 {groups.map((group) => (
                     <section className="field-group" key={group} data-group={group}>
-                        {!(layout === "plan" && group === "套餐说明") && <h3>{group}</h3>}
+                        {layout !== "settings" &&
+                            !(layout === "plan" && group === "套餐说明") &&
+                            !(layout === "node" && group === "基本信息") &&
+                            (groups.length > 1 || layout === "node") && (
+                                <h3>{group}</h3>
+                            )}
                         {priceField && group === "销售价格" && <>
                             <small className="muted">单位：元，留空表示不开启该周期。</small>
                             <FieldActions field={priceField} form={form} values={values} />
@@ -301,16 +340,15 @@ export function Form({
                                         className={`field ${["textarea", "json", "code", "tags", "multi", "lines", "markdown", "rewards", "time-ranges", "env"].includes(f.kind || "") ? "field-wide" : ""}`}
                                         key={f.key}
                                         data-field={f.key}
+                                        data-kind={f.kind || "text"}
+                                        data-span={f.span}
                                     >
-                                        <label htmlFor={`field-${f.key}`}>
-                                            {f.label}
-                                            {f.required && (
-                                                <span className="required">
-                                                    {" "}
-                                                    *
-                                                </span>
-                                            )}
-                                        </label>
+                                        <div className="field-heading">
+                                            <label htmlFor={`field-${f.key}`}>
+                                                {f.label}{f.required && <span className="required"> *</span>}
+                                            </label>
+                                            {f.source === "groups" && <FieldActions field={f} form={form} values={values} />}
+                                        </div>
                                         <Controller
                                             control={form.control}
                                             name={f.key}
@@ -393,6 +431,7 @@ export function Form({
                                                     return (
                                                         <div>
                                                             <OptionInput
+                                                                collapsed
                                                                 id={id}
                                                                 field={
                                                                     f.key ===
@@ -533,7 +572,7 @@ export function Form({
                                                                     )
                                                                 }
                                                             />
-                                                            <span>
+                                                            <span className="sr-only">
                                                                 {field.value
                                                                     ? "已开启"
                                                                     : "已关闭"}
@@ -681,7 +720,7 @@ export function Form({
                                                 );
                                             }}
                                         />
-                                        {f !== priceField && <FieldActions
+                                        {f !== priceField && f.source !== "groups" && <FieldActions
                                             field={f}
                                             form={form}
                                             values={values}

@@ -78,9 +78,7 @@ async def check_group_editor(page, route, save):
 
     await page.get_by_role("button", name="编辑 测试权限组", exact=True).click()
     editor = page.get_by_role("dialog")
-    await expect(
-        editor.get_by_role("heading", name="基本信息", exact=True)
-    ).to_be_visible()
+    await expect(editor.get_by_label("权限组名称")).to_be_visible()
     await expect(editor.locator("details, summary")).to_have_count(0)
     name = editor.get_by_label("权限组名称")
     await expect(name).to_have_value("测试权限组")
@@ -550,14 +548,25 @@ async def parity_checks(page, route, api, fill, save):
     await fill("连接端口", "444")
     await page.get_by_role("button", name="同步到服务端口", exact=True).click()
     await page.get_by_label("协议类型", exact=False).select_option("anytls")
+    picker = page.get_by_role("dialog").locator('[data-field="group_ids"] .multi-picker')
+    option = picker.get_by_label("测试权限组", exact=True)
+    await expect(option).to_be_hidden()
+    await picker.locator("summary").focus()
+    await page.keyboard.press("Enter")
+    await option.check()
+    await option.press("Escape")
+    await expect(option).to_be_hidden()
+    await expect(page.get_by_role("dialog")).to_be_visible()
+    await expect(picker.locator("summary")).to_contain_text("测试权限组")
     await expect(
-        page.get_by_role("dialog").locator("details, #field-show")
+        page.get_by_role("dialog").locator("details.field-group, #field-show")
     ).to_have_count(0)
     await page.get_by_role("button", name="使用默认", exact=True).click()
     await save()
     nodes = (await api("server/manage/getNodes"))["data"]
     node = next(x for x in nodes if x["name"] == "验收 AnyTLS")
     assert not node["show"]
+    assert list(map(str, node["group_ids"])) == ["1"], "Collapsed multi-select did not persist"
     assert (
         node["protocol_settings"]["padding_scheme"][3]
         == "2=400-500,c,500-1000,c,500-1000,c,500-1000,c,500-1000"
@@ -576,7 +585,7 @@ async def parity_checks(page, route, api, fill, save):
     ).click()
     await page.get_by_role("button", name="验收 AnyTLS", exact=True).click()
     await expect(
-        page.get_by_role("dialog").locator("details, #field-show")
+        page.get_by_role("dialog").locator("details.field-group, #field-show")
     ).to_have_count(0)
     await api("server/manage/update", {"id": node["id"], "show": 1}, "post")
     await save()
@@ -604,7 +613,7 @@ async def parity_checks(page, route, api, fill, save):
     assert node["id"] in [x["id"] for x in bound], [node["id"], bound]
     await page.get_by_role("button", name="关闭", exact=True).click()
     await edit_button.click()
-    await expect(dialog.get_by_role("heading", name="基本信息")).to_be_visible()
+    await expect(dialog.get_by_label("服务器名称", exact=False)).to_be_visible()
     await expect(dialog.locator("details")).to_have_count(0)
     credentials = dialog.get_by_role("region", name="安装与认证")
     output = credentials.locator("pre")

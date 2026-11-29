@@ -180,7 +180,7 @@ export const modules: Module[] = [
         columns: [
             col("id", "ID"),
             col("name", "套餐名称"),
-            col("transfer_enable", "流量 / GiB"),
+            col("transfer_enable", "流量 / GB"),
             col("group.name", "权限组"),
             col("users_count", "订阅用户"),
             col("active_users_count", "有效用户"),
@@ -746,7 +746,7 @@ export const modules: Module[] = [
             f("rewards.balance", "余额奖励（元）", "money", {
                 group: "奖励内容",
             }),
-            f("rewards.transfer_enable", "流量奖励（GiB）", "bytes", {
+            f("rewards.transfer_enable", "流量奖励（GB）", "bytes", {
                 group: "奖励内容",
             }),
             f("rewards.expire_days", "增加有效期（天）", "number", {

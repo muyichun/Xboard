@@ -1,3 +1,5 @@
+import { Building2, ShieldCheck, Ticket, Users, Server, Mail as MailIcon, Send, SlidersHorizontal, Palette, FileCode } from "lucide-react";
+import { settingFields, settingsNavigation } from "../legacy/presentation";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,18 +10,8 @@ import { Button } from "../components/ui/button";
 import { Notice, Loading, ErrorState } from "../components/Feedback";
 import { errorMessage } from "../lib/utils";
 import Mail from "./Mail";
-const groupPaths: Record<string, string> = {
-    site: "",
-    safe: "/safe",
-    subscribe: "/subscribe",
-    invite: "/invite",
-    frontend: "/frontend",
-    server: "/server",
-    email: "/email",
-    telegram: "/telegram",
-    app: "/app",
-    subscribe_template: "/subscribe-template",
-};
+const groupPaths = Object.fromEntries(settingsNavigation.map(([key, path]) => [key, path]));
+const groupIcons = [Building2, ShieldCheck, Ticket, Users, Server, MailIcon, Send, SlidersHorizontal, Palette, FileCode];
 export default function Settings() {
     const qc = useQueryClient();
     const location = useLocation(),
@@ -42,7 +34,7 @@ export default function Settings() {
     });
     const values = q.data?.data?.[group];
     const fields = values
-        ? configFields(group, values).map((f) => ({
+        ? settingFields(group, configFields(group, values)).map((f) => ({
               ...f,
               language: f.key.includes("singbox")
                   ? "json"
@@ -103,23 +95,18 @@ export default function Settings() {
             </header>
             <div className="settings-layout">
                 <aside className="settings-tabs">
-                    {Object.entries(groupPaths).map(([key, path]) => (
-                        <Link
-                            key={key}
-                            className={key === group ? "active" : ""}
-                            to={`/config/system${path}`}
-                            onClick={() => {
-                                setMessage("");
-                                setError("");
-                            }}
-                        >
-                            {configGroups[key]}
-                        </Link>
-                    ))}
+                    {settingsNavigation.map(([key, path, title], index) => {
+                        const Icon = groupIcons[index];
+                        return <Link key={key} className={key === group ? "active" : ""}
+                            aria-current={key === group ? "page" : undefined}
+                            to={`/config/system${path}`} onClick={() => { setMessage(""); setError(""); }}>
+                            <Icon size={16} /><span>{title}</span>
+                        </Link>;
+                    })}
                 </aside>
                 <section className="settings-panel">
                     <header className="section-header">
-                        <h2>{configGroups[group]}</h2>
+                        <div><h2>{configGroups[group]}</h2><p>{settingsNavigation.find(([key]) => key === group)?.[3]}</p></div>
                     </header>
                     {group === "email" && (
                         <div className="tabs">
@@ -186,6 +173,7 @@ export default function Settings() {
                                     </div>
                                 )}
                                 <Form
+                                    layout="settings"
                                     key={`${group}-${group === "subscribe_template" ? chosen?.key : ""}`}
                                     fields={
                                         group === "subscribe_template" && chosen

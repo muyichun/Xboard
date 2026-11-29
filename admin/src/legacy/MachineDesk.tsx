@@ -287,7 +287,7 @@ export default function MachineDesk({
                                             ))}
                                         </LineChart>
                                     </ResponsiveContainer>
-                                    <h3>网络速率 (KiB/s)</h3>
+                                    <h3>网络速率 (KB/s)</h3>
                                     <ResponsiveContainer
                                         width="100%"
                                         height={220}

@@ -76,9 +76,9 @@ export const userFields = [
     f("password", "新密码", "password", { hint: "留空保持原密码；至少 8 位" }),
     f("plan_id", "套餐", "select", { source: "plans" }),
     f("expired_at", "到期时间", "datetime", { hint: "留空为长期有效" }),
-    f("transfer_enable", "总流量（GiB）", "bytes"),
-    f("u", "已用上传（GiB）", "bytes"),
-    f("d", "已用下载（GiB）", "bytes"),
+    f("transfer_enable", "总流量（GB）", "bytes"),
+    f("u", "已用上传（GB）", "bytes"),
+    f("d", "已用下载（GB）", "bytes"),
     f("balance", "余额（元）", "number"),
     f("commission_balance", "佣金余额（元）", "number"),
     f("invite_user_email", "邀请人邮箱"),
@@ -128,7 +128,7 @@ export const nodeFields: Field[] = [
     f("enabled", "启用节点", "boolean", { default: true }),
     f("show", "订阅中显示", "visibility", { default: true }),
     f("tags", "标签", "tags"),
-    f("transfer_enable", "流量额度（GiB）", "bytes", { hint: "0 表示不限制" }),
+    f("transfer_enable", "流量额度（GB）", "bytes", { hint: "0 表示不限制" }),
     protocol(
         ["shadowsocks"],
         select(

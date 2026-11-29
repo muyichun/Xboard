@@ -24,6 +24,7 @@ export type Field = {
         | "rewards"
         | "time-ranges"
         | "env";
+    span?: 1 | 2;
     reservedTag?: string;
     language?: string;
     required?: boolean;
