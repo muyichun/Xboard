@@ -121,7 +121,10 @@ export const nodeFields: Field[] = [
     required("host", "连接地址"),
     required("port", "连接端口"),
     required("server_port", "监听端口"),
-    required("rate", "流量倍率", "number", { default: 1, min: 0 }),
+    required("rate", "流量倍率", "number", {
+        default: 1, min: 0,
+        hint: "实际计费倍率为节点倍率 × 2；0 表示免流量。",
+    }),
     f("machine_id", "所属机器", "select", { source: "machines" }),
     f("group_ids", "权限组", "multi", { source: "groups" }),
     f("route_ids", "路由规则", "multi", { source: "routes" }),
@@ -285,7 +288,7 @@ export const nodeFields: Field[] = [
     f("rate_time_ranges", "分时倍率规则", "json", {
         group: "高级配置",
         default: [],
-        hint: "每项包含 start、end（HH:mm）和 rate",
+        hint: "每项包含 start、end（HH:mm）和 rate；实际计费为 rate × 2。",
     }),
     f("parent_id", "父节点 ID", "number", { group: "高级配置" }),
     f("ips", "限制 IP", "tags", { group: "高级配置" }),

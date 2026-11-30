@@ -84,7 +84,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                     <th>使用节点</th>
                                     <th className="traffic-number">上行流量</th>
                                     <th className="traffic-number">下行流量</th>
-                                    <th className="traffic-rate-cell">倍率</th>
+                                    <th className="traffic-rate-cell" title="记录发生时的计费倍率；新流量按节点倍率 × 2，历史记录保留原倍率">计费倍率</th>
                                     <th className="traffic-number">计费流量</th>
                                 </tr>
                             </thead>

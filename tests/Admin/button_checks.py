@@ -1005,6 +1005,7 @@ async def user_usage(d):
     base = records(await d.api("user/fetch", {}))[0]
     examples = [(70.71, 300, "23.6%"), (95, 100, "95%"), (110, 100, "110%"), (0, 0, "0%"), (1, 0, "超额")]
     rows = [{**base, "id": 1000 + i, "email": f"usage-{i}@admin-test.invalid", "u": round(used * 1024 ** 3), "d": 0,
+             "banned": int(i == 4), "online_count": int(i == 0),
              "total_used": round(used * 1024 ** 3), "transfer_enable": quota * 1024 ** 3} for i, (used, quota, _) in enumerate(examples)]
 
     async def response(route):
@@ -1017,6 +1018,8 @@ async def user_usage(d):
         for old in ["已用流量", "总流量"]:
             await expect(p.get_by_role("columnheader", name=old)).to_have_count(0)
         for i, (_, _, percent) in enumerate(examples):
+            status = d.row(f"usage-{i}@").get_by_text("封禁" if i == 4 else "正常", exact=True)
+            await expect(status).to_have_class(re.compile("status-red" if i == 4 else "status-blue"))
             cell = d.row(f"usage-{i}@").locator(".user-traffic")
             await expect(cell).to_contain_text(percent)
             await expect(cell.get_by_role("progressbar")).to_have_attribute("aria-valuetext", re.compile("已用 .*，总流量 .*"))

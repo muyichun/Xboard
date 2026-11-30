@@ -203,7 +203,7 @@ export function Cell({
             );
         if (k === "banned")
             return (
-                <Status tone={Number(v) === 1 ? "red" : "green"}>
+                <Status tone={Number(v) === 1 ? "red" : "blue"}>
                     {Number(v) === 1 ? "封禁" : "正常"}
                 </Status>
             );

@@ -37,8 +37,9 @@ class TrafficFetchJob implements ShouldQueue
             User::where('id', $uid)
                 ->incrementEach(
                     [
-                        'u' => $v[0] * $this->server['rate'],
-                        'd' => $v[1] * $this->server['rate'],
+                        // Match the ledgers' per-report byte rounding at fractional rates.
+                        'u' => intval($v[0] * $this->server['rate']),
+                        'd' => intval($v[1] * $this->server['rate']),
                     ],
                     ['t' => time()]
                 );

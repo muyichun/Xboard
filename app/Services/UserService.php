@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
+    private const TRAFFIC_BILLING_FACTOR = 2;
+
     /**
      * Get the remaining days until the next traffic reset for a user.
      * This method reuses the TrafficResetService logic for consistency.
@@ -122,6 +124,10 @@ class UserService
         list($server, $protocol, $data) = HookManager::filter('traffic.process.before', [$server, $protocol, $data]);
         // Compatible with legacy hook
         list($server, $protocol, $data) = HookManager::filter('traffic.before_process', [$server, $protocol, $data]);
+
+        // Freeze the effective billing rate once, at receipt, for both quota and ledgers.
+        // Keep raw bytes and stored node rates intact; older queued reports retain their rate.
+        $server['rate'] = (float) $server['rate'] * self::TRAFFIC_BILLING_FACTOR;
 
         $timestamp = strtotime(date('Y-m-d'));
         collect($data)->chunk(1000)->each(function ($chunk) use ($timestamp, $server, $protocol) {
