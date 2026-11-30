@@ -30,6 +30,10 @@ try {
     $mixed->first_report_at = $at - 60;
     $mixed->last_report_at = $at + 60;
     $mixed->save();
+    $boundary = $mixed->replicate();
+    $boundary->server_id = 9921;
+    $boundary->first_report_at = $at;
+    $boundary->save();
     StatUser::create(['user_id' => 3, 'server_rate' => 5, 'record_at' => strtotime('2026-11-26'), 'record_type' => 'd', 'u' => 50, 'd' => 100]);
     StatUser::create(['user_id' => 3, 'server_rate' => 6, 'record_at' => strtotime('2026-11-28'), 'record_type' => 'd', 'u' => 600, 'd' => 1200]);
     $report = rateReport();
@@ -42,6 +46,8 @@ try {
     rateCheck($zero['base_rate'] == 0 && $zero['billing_factor'] === 2, 'Zero rate still identifies the extra factor');
     $crossing = $rows->first(fn ($r) => $r['server_id'] === 9920);
     rateCheck($crossing['base_rate'] === null && $crossing['billing_factor'] === null, 'Do not invent decomposition for a mixed interval');
+    $boundaryRow = $rows->first(fn ($r) => $r['server_id'] === 9921);
+    rateCheck($boundaryRow['billing_factor'] === null, 'Whole-second records at activation must remain unclassified');
     $legacySameDay = $rows->first(fn ($r) => $r['source'] === 'legacy' && $r['server_rate'] == 5);
     rateCheck($legacySameDay['billing_factor'] === null, 'A legacy day crossing activation has no minute-level proof');
     $legacyNextDay = $rows->first(fn ($r) => $r['source'] === 'legacy' && $r['server_rate'] == 6);

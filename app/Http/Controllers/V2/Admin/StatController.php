@@ -427,7 +427,8 @@ class StatController extends Controller
                 $last = \Carbon\Carbon::createFromTimestamp($first, config('app.timezone'))->addDay()->timestamp - 1;
             }
             if ($first !== null && $last !== null) {
-                $factor = $first >= $startedAt ? 2 : ($last < $startedAt ? 1 : null);
+                // Reports have whole-second precision; the activation second itself is ambiguous.
+                $factor = $first > $startedAt ? 2 : ($last < $startedAt ? 1 : null);
             }
         }
         return [
