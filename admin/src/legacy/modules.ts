@@ -32,7 +32,6 @@ users.columns = [
     c("total_used", "已用流量", "bytes"),
     c("transfer_enable", "总流量", "bytes"),
     c("expired_at", "到期时间", "time"),
-    c("created_at", "注册时间", "time"),
 ];
 users.actions = [
     {

@@ -414,6 +414,10 @@
 .queue-grid > div { gap: 5px; }
 .detail-sections { padding: 12px 16px; gap: 10px; }
 .detail-section dl { padding: 4px 12px 8px; }
+.user-details { min-height: 0; overflow: auto; }
+.user-details .detail-sections { align-items: start; }
+.user-details .detail-section:first-child { grid-column: 1 / -1; }
+.user-details .detail-section dd { min-width: 0; }
 .context-banner { padding: 6px 12px; gap: 8px; }
 .command-code { padding: 8px; margin-top: 8px; }
 .selection-bar { padding: 6px 10px; gap: 8px; }

@@ -288,8 +288,9 @@ async def hover(d):
         await p.keyboard.press("ArrowDown")
         await expect(menu_items.nth(1)).to_be_focused()
         await p.keyboard.press("Escape")
-        await menu_trigger.click()
-        await p.get_by_role("menuitem", name="查看详情", exact=True).click()
+        await d.row("member@admin-test.invalid").get_by_role(
+            "button", name="member@admin-test.invalid", exact=True
+        ).click()
         await expect(d.dialog).to_be_visible()
         await d.close()
         await d.go("config/payment")
@@ -997,6 +998,80 @@ Route::prefix('api/v2/admin-test/{endpoint}')->middleware('admin')->group(functi
 
 
 @scenario
+async def user_details(d):
+    p = d.p
+    output = Path(os.getenv("ADMIN_TEST_OUTPUT", "/tmp/xboard-admin-qa"))
+    await d.go("user/manage")
+    email = "member@admin-test.invalid"
+    row = d.row(email)
+    await expect(row).to_be_visible()
+    user = next(r for r in records(await d.api("user/fetch", {})) if r["email"] == email)
+    assert user["created_at"] and user["updated_at"] and user["subscribe_url"]
+    await expect(p.get_by_role("columnheader", name="注册时间")).to_have_count(0)
+    await row.get_by_role("button", name=re.compile("^操作")).click()
+    await expect(p.get_by_role("menuitem", name="查看详情", exact=True)).to_have_count(0)
+    await p.keyboard.press("Escape")
+    await p.locator(".column-picker summary").click()
+    await expect(p.get_by_role("switch", name="显示列 邮箱", exact=True)).to_be_disabled()
+    await p.locator(".column-picker summary").click()
+    await row.get_by_role("button", name=email, exact=True).click()
+    await expect(d.dialog).to_be_visible()
+    for key in ["id", "email", "role", "account_status", "plan.name", "group.name",
+                "expired_at", "online_count", "device_limit", "total_used", "transfer_enable"]:
+        await expect(d.dialog.locator(f'[data-key="{key}"]')).to_have_count(0)
+    await expect(d.dialog.locator('[data-key="balance"] dd')).to_have_text(f'¥{user["balance"]:.2f}')
+    for key in ["created_at", "updated_at"]:
+        expected = await p.evaluate("v => new Date(typeof v === 'number' ? v * 1000 : v).toLocaleString('zh-CN', {hour12: false})", user[key])
+        await expect(d.dialog.locator(f'[data-key="{key}"] dd')).to_have_text(expected)
+    for theme, width, height in [("light", 1440, 640), ("dark", 1440, 640), ("dark", 390, 844)]:
+        await p.set_viewport_size({"width": width, "height": height})
+        await p.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", theme == "dark")
+        body = d.dialog.locator(".user-details")
+        await body.evaluate("e => e.scrollTop = 0")
+        url = d.dialog.locator('[data-key="subscribe_url"]')
+        await expect(url).to_contain_text(user["subscribe_url"])
+        await expect(url).to_be_in_viewport()
+        assert await body.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "Horizontal overflow"
+        await d.dialog.screenshot(path=output / f"user-details-{theme}-{width}.png")
+        for key in ["created_at", "updated_at", "remarks"]:
+            field = d.dialog.locator(f'[data-key="{key}"]')
+            await field.scroll_into_view_if_needed()
+            await expect(field).to_be_in_viewport()
+        assert await body.evaluate("e => e.scrollHeight > e.clientHeight && e.scrollTop > 0"), "Details cannot scroll"
+        await expect(d.dialog.get_by_role("button", name="关闭", exact=True)).to_be_in_viewport()
+    # Test the HTTP clipboard fallback against the actual returned subscription URL.
+    await p.evaluate("""() => document.addEventListener('copy', () => {
+        window.testCopied = document.activeElement?.value;
+    }, {once: true})""")
+    await url.get_by_role("button", name="复制", exact=True).click()
+    await expect(url.get_by_role("button", name="已复制", exact=True)).to_be_visible()
+    assert await p.evaluate("window.testCopied") == user["subscribe_url"]
+    await d.close()
+    await p.set_viewport_size({"width": 1440, "height": 900})
+    await p.evaluate("() => document.documentElement.classList.remove('dark')")
+    # Other lists keep a single, working detail entry in the primary column.
+    for path, name, prefix in [
+        ("server/machine", "隔离负载机器", "服务器详情"),
+        ("user/ticket", "测试网络连接", "查看工单"),
+    ]:
+        await d.go(path)
+        if path == "user/ticket":
+            await d.click("已关闭")
+            await expect(p.get_by_role("columnheader", name="主题", exact=True)).to_be_visible()
+            await expect(p.get_by_role("columnheader", name="操作", exact=True)).to_have_count(0)
+            await d.click("处理中")
+        row = d.row(name)
+        await expect(row.get_by_role("button", name=re.compile("^" + prefix))).to_have_count(0)
+        await row.get_by_role("button", name=name, exact=True).click()
+        await expect(d.dialog).to_be_visible()
+        if path == "user/ticket":
+            await d.click("用户信息", d.dialog)
+            await expect(d.dialog.locator('[data-key="email"]')).to_contain_text(email)
+            await d.close()
+        await d.close()
+
+
+@scenario
 async def users(d):
     domain = "qa" + uuid.uuid4().hex[:8] + ".invalid"
     await d.go("user/manage")
@@ -1047,7 +1122,10 @@ async def users(d):
         r for r in records(await d.api("user/fetch", {})) if r["id"] == user["id"]
     )
     assert after["uuid"] != user["uuid"] and after["token"] != user["token"]
-    for label in ["查看详情", "TA的流量记录", "重置流量"]:
+    await row.get_by_role("button", name=user["email"], exact=True).click()
+    await expect(d.dialog.locator('[data-key="subscribe_url"]')).to_contain_text(after["subscribe_url"])
+    await d.close()
+    for label in ["TA的流量记录", "重置流量"]:
         await d.menu(row, label)
         await expect(d.dialog).to_be_visible()
         if label == "重置流量":
@@ -1111,7 +1189,7 @@ async def nodes(d):
     await edit(row)
     await d.dialog.locator("#field-is_active").check()
     await d.save("server/machine/save")
-    await row.get_by_role("button", name=re.compile("^服务器详情")).click()
+    await row.get_by_role("button", name=d.tag, exact=True).click()
     await d.click("新增节点到该服务器", d.dialog)
     await expect(d.dialog.locator("#field-machine_id")).to_have_attribute(
         "data-value", str(machine["id"])
@@ -1186,7 +1264,7 @@ async def nodes(d):
     await d.sort("server/manage/sort")
     await d.go("server/machine")
     machine_row = d.row(d.tag)
-    await machine_row.get_by_role("button", name=re.compile("^服务器详情")).click()
+    await machine_row.get_by_role("button", name=d.tag, exact=True).click()
     node_row = d.dialog.locator("tbody tr").filter(has_text=d.tag + kinds[0]).first
     for _ in range(2):
         await d.switch(node_row.get_by_role("switch"))

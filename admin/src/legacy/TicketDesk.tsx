@@ -333,7 +333,7 @@ export default function TicketDesk({
                     user.isPending ? (
                         <Loading />
                     ) : user.data ? (
-                        <UserDetails user={user.data} />
+                        <UserDetails user={user.data} showOverview />
                     ) : (
                         <ErrorState message={errorMessage(user.error)} />
                     )

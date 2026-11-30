@@ -350,9 +350,9 @@ async def check_node_batch(page, route, api):
         await expect(dialog).to_have_count(0)
 
     await run_action("禁用节点")
-    await expect(row).to_contain_text("节点停用")
+    await expect(row.get_by_text("停用", exact=True)).to_be_visible()
     await run_action("启用节点")
-    await expect(row).not_to_contain_text("节点停用")
+    await expect(row.get_by_text("停用", exact=True)).to_have_count(0)
 
     async def configure(dialog):
         await dialog.get_by_label(re.compile("^订阅展示")).select_option("0")
@@ -360,7 +360,7 @@ async def check_node_batch(page, route, api):
 
     await run_action("批量配置", configure)
     await expect(row.get_by_role("switch")).to_have_attribute("aria-checked", "false")
-    await expect(row).to_contain_text("节点停用")
+    await expect(row.get_by_text("停用", exact=True)).to_be_visible()
     await run_action("重置流量")
     await run_action("删除选中节点", submit="确认操作")
     await expect(row).to_have_count(0)
@@ -508,7 +508,8 @@ async def parity_checks(page, route, api, fill, save):
     await route("server/machine")
     machine = page.locator("tbody tr").filter(has_text="隔离负载机器")
     await expect(machine.get_by_role("button", name="更多操作")).to_have_count(0)
-    for label in ["服务器详情", "编辑", "删除"]:
+    await expect(machine.get_by_role("button", name="服务器详情 隔离负载机器")).to_have_count(0)
+    for label in ["编辑", "删除"]:
         await expect(
             machine.get_by_role("button", name=f"{label} 隔离负载机器", exact=True)
         ).to_be_visible()
@@ -596,7 +597,7 @@ async def parity_checks(page, route, api, fill, save):
     await route("server/machine")
 
     dialog = page.get_by_role("dialog")
-    details_button = machine.get_by_role("button", name="服务器详情 隔离负载机器")
+    details_button = machine.get_by_role("button", name="隔离负载机器", exact=True)
     edit_button = machine.get_by_role("button", name="编辑 隔离负载机器")
     await details_button.click()
     await dialog.get_by_role("button", name="关联已有节点").click()
@@ -745,6 +746,7 @@ async def parity_checks(page, route, api, fill, save):
         "button", name="关闭", exact=True
     ).click()
     await page.get_by_role("button", name="已关闭", exact=True).click()
+    await expect(page.get_by_role("columnheader", name="操作", exact=True)).to_have_count(0)
     await expect(
         page.get_by_role("button", name="测试网络连接", exact=True)
     ).to_be_visible()

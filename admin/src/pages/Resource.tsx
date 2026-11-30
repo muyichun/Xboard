@@ -15,7 +15,6 @@ import {
     MoreHorizontal,
     SlidersHorizontal,
     ListOrdered,
-    Eye,
     Pencil,
     Trash2,
     X,
@@ -53,6 +52,13 @@ export default function Resource({
     const qc = useQueryClient(),
         navigate = useNavigate(),
         [params, setParams] = useSearchParams();
+    // Keep the row's detail entry visible when its duplicate action is removed.
+    const detailColumn = ({
+        users: "email",
+        orders: "trade_no",
+        machines: "name",
+        tickets: "subject",
+    } as Record<string, string>)[m.id];
     const [page, setPage] = useState(1),
         [size, setSize] = useState(m.id === "nodes" ? 500 : 20),
         [search, setSearch] = useState(""),
@@ -910,10 +916,11 @@ export default function Resource({
                     </summary>
                     <div>
                         {m.columns.map((c) => (
-                            <label key={c.key}>
+                            <label key={c.key} title={c.key === detailColumn ? "点击此列查看详情，始终显示" : undefined}>
                                 <VisibilitySwitch
                                     label={`显示列 ${c.label}`}
                                     visible={!hidden.has(c.key)}
+                                    disabled={c.key === detailColumn}
                                     onChange={() => {
                                         const next = new Set(hidden);
                                         next.has(c.key)
@@ -1054,17 +1061,9 @@ export default function Resource({
                                 }}
                             />
                         )}
-                        actions={m.id === "orders" ? undefined : (r) =>
+                        actions={m.id === "orders" || (m.id === "tickets" && ticketStatus === 1) ? undefined : (r) =>
                             m.id === "tickets" ? (
                                 <div className="cell-line">
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label={`查看工单 ${r.id}`}
-                                        onClick={() => showDetail(r)}
-                                    >
-                                        <Eye size={15} />
-                                    </Button>
                                     {r.status === 0 && (
                                         <Button
                                             size="icon"
@@ -1098,16 +1097,6 @@ export default function Resource({
                                   "gift-codes",
                               ].includes(m.id) ? (
                                 <div className="cell-line">
-                                    {m.id === "machines" && (
-                                        <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            aria-label={`服务器详情 ${r.name}`}
-                                            onClick={() => showDetail(r)}
-                                        >
-                                            <Eye size={15} />
-                                        </Button>
-                                    )}
                                     {m.save && m.fields && (
                                         <Button
                                             variant="ghost"
@@ -1165,7 +1154,7 @@ export default function Resource({
                                                   },
                                               ]
                                             : []),
-                                        ...(m.id === "nodes" ? [] : [{
+                                        ...(m.id === "nodes" || detailColumn ? [] : [{
                                             label: "查看详情",
                                             onClick: () => showDetail(r),
                                         }]),

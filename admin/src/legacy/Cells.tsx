@@ -188,9 +188,7 @@ export function Cell({
                             title={
                                 Number(r.online_count) > 0
                                     ? "当前在线"
-                                    : r.last_online_at
-                                      ? `最后在线时间: ${time(r.last_online_at)}`
-                                      : "从未在线"
+                                    : "当前离线"
                             }
                         />
                         <Button variant="ghost"
@@ -214,7 +212,6 @@ export function Cell({
             return (
                 <span
                     className={expired ? "error" : undefined}
-                    title={`下次重置时间: ${time(r.next_reset_at)}`}
                 >
                     {v != null ? time(v) : "长期有效"}
                 </span>
@@ -435,17 +432,17 @@ export function Cell({
                     </Button>
                     <Status tone={!r.enabled ? "gray" : machine ? machineStatusTones[machineState(machine)] : "neutral"}>
                         {!r.enabled
-                            ? "节点停用"
+                            ? "停用"
                             : machine
                               ? (
                                     {
-                                        online: "服务器在线",
-                                        offline: "服务器离线",
-                                        inactive: "服务器未激活",
+                                        online: "在线",
+                                        offline: "离线",
+                                        inactive: "未激活",
                                         never: "从未上报",
                                     } as Row
                                 )[machineState(machine)]
-                              : "服务器托管"}
+                              : "托管"}
                     </Status>
                 </div>
             ) : (
@@ -453,7 +450,7 @@ export function Cell({
                     <span>
                         <Status>独立部署</Status>
                     </span>
-                    {!r.enabled && <Status tone="gray">节点停用</Status>}
+                    {!r.enabled && <Status tone="gray">停用</Status>}
                 </div>
             );
         }

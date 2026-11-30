@@ -120,7 +120,7 @@ async def main():
         await d.go('server/manage')
         await expect(d.row('流畅验收节点0')).to_be_visible()
         await d.go('server/machine')
-        await d.row('流畅验收服务器').get_by_role('button',name='服务器详情 流畅验收服务器',exact=True).click()
+        await d.row('流畅验收服务器').get_by_role('button',name='流畅验收服务器',exact=True).click()
         first=d.dialog.locator('tbody tr').filter(has_text='流畅验收节点0').get_by_role('switch')
         other=d.dialog.locator('tbody tr').filter(has_text='流畅验收节点1').get_by_role('switch')
         await expect(first).to_be_checked()
@@ -143,7 +143,7 @@ async def main():
         assert not next(r for r in records(await d.api('server/manage/getNodes')) if r['name']=='流畅验收节点0')['enabled']
         await d.close()
         await d.go('server/manage')
-        await expect(d.row('流畅验收节点0').get_by_text('节点停用',exact=True)).to_be_visible()
+        await expect(d.row('流畅验收节点0').get_by_text('停用',exact=True)).to_be_visible()
         print('PASS server detail node switches: immediate state, rollback, retry, independent rows and persistence',flush=True)
 
         ticket=await d.api('ticket/fetch?id=1')

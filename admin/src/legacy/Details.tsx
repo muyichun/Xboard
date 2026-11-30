@@ -76,9 +76,10 @@ export function DetailGrid({
         </div>
     );
 }
-export function UserDetails({ user }: { user: Row }) {
+export function UserDetails({ user, showOverview = false }: { user: Row; showOverview?: boolean }) {
     const r = {
         ...user,
+        speed_limit: user.speed_limit ? `${user.speed_limit} Mbps` : "不限速",
         total_used: Number(user.u || 0) + Number(user.d || 0),
         account_status: user.banned ? "封禁" : "正常",
         role: user.is_admin ? "管理员" : user.is_staff ? "员工" : "用户",
@@ -87,62 +88,63 @@ export function UserDetails({ user }: { user: Row }) {
         ],
     };
     return (
-        <DetailGrid
-            data={r}
-            groups={{
-                基本信息: [
-                    ["id", "用户ID"],
-                    ["email", "邮箱"],
-                    ...(user.phone
-                        ? [["phone", "手机号"] as [string, string]]
-                        : []),
-                    ["role", "身份"],
-                    ["account_status", "状态"],
-                    ["uuid", "UUID"],
-                    ["token", "Token"],
-                    ["telegram_id", "Telegram ID"],
-                    ["remarks", "备注"],
-                ],
-                订阅信息: [
-                    ["plan.name", "订阅计划"],
-                    ["group.name", "权限组"],
-                    ["expired_at", "到期时间", "time"],
-                    ["speed_limit", "限速 (Mbps)"],
-                    ["device_limit", "设备限制"],
-                ],
-                流量信息: [
-                    ["u", "已用上行", "bytes"],
-                    ["d", "已用下行", "bytes"],
-                    ["total_used", "已用流量", "bytes"],
-                    ["transfer_enable", "总流量", "bytes"],
-                    ["last_reset_at", "最后重置", "time"],
-                    ["next_reset_at", "下次重置", "time"],
-                    ["reset_count", "重置次数"],
-                ],
-                财务信息: [
-                    ["balance", "余额", "yuan"],
-                    ["commission_balance", "佣金余额", "yuan"],
-                    ["commission_type_text", "佣金类型"],
-                    ["commission_rate", "返利比例 (%)"],
-                    ["discount", "专享折扣 (%)"],
-                ],
-                活动信息: [
-                    ["last_login_at", "最后登录", "time"],
-                    ["last_login_ip", "最后登录IP"],
-                    ["last_online_at", "最后在线", "time"],
-                    ["online_count", "在线设备"],
-                ],
-                邀请信息: [
-                    ["invite_user_id", "邀请人ID"],
-                    ["invite_user.email", "邀请人邮箱"],
-                ],
-                时间信息: [
-                    ["created_at", "注册时间", "time"],
-                    ["updated_at", "更新时间", "time"],
-                ],
-                订阅链接: [["subscribe_url", "订阅URL"]],
-            }}
-        />
+        <div className="user-details">
+            <DetailGrid
+                data={r}
+                groups={{
+                    订阅信息: [
+                        ["subscribe_url", "订阅链接"],
+                        ["uuid", "UUID"],
+                        ["token", "Token"],
+                        ["speed_limit", "限速"],
+                    ],
+                    时间信息: [
+                        ["created_at", "注册时间", "time"],
+                        ["updated_at", "更新时间", "time"],
+                        ["last_login_at", "最后登录", "time"],
+                        ["last_online_at", "最后在线", "time"],
+                    ],
+                    流量明细: [
+                        ["u", "已用上行", "bytes"],
+                        ["d", "已用下行", "bytes"],
+                        ["last_reset_at", "最后重置", "time"],
+                        ["next_reset_at", "下次重置", "time"],
+                        ["reset_count", "重置次数"],
+                    ],
+                    财务信息: [
+                        ["balance", "余额", "yuan"],
+                        ["commission_balance", "佣金余额", "yuan"],
+                        ["commission_type_text", "佣金类型"],
+                        ["commission_rate", "返利比例 (%)"],
+                        ["discount", "专享折扣 (%)"],
+                    ],
+                    其他信息: [
+                        ...(user.phone
+                            ? [["phone", "手机号"] as [string, string]]
+                            : []),
+                        ["last_login_ip", "最后登录IP"],
+                        ["telegram_id", "Telegram ID"],
+                        ["invite_user_id", "邀请人ID"],
+                        ["invite_user.email", "邀请人邮箱"],
+                        ["remarks", "备注"],
+                    ],
+                    // Ticket dialogs have no user list behind them; retain its account overview there.
+                    ...(showOverview ? { 账户概况: [
+                        ["id", "用户ID"],
+                        ["email", "邮箱"],
+                        ["role", "身份"],
+                        ["account_status", "状态"],
+                        ["plan.name", "订阅计划"],
+                        ["group.name", "权限组"],
+                        ["expired_at", "到期时间", "time"],
+                        ["online_count", "在线设备"],
+                        ["device_limit", "设备限制"],
+                        ["total_used", "已用流量", "bytes"],
+                        ["transfer_enable", "总流量", "bytes"],
+                    ] as [string, string, string?][] } : {}),
+                }}
+            />
+        </div>
     );
 }
 export function OrderDetails({ order: r }: { order: Row }) {
