@@ -230,16 +230,29 @@ export function Cell({
                     {r.device_limit ? ` / ${r.device_limit}` : ""}
                 </span>
             );
-        if (k === "total_used")
+        if (k === "total_used") {
+            const used = Number(v ?? Number(r.u || 0) + Number(r.d || 0));
+            const quota = Number(r.transfer_enable || 0);
+            const percent = quota > 0 ? (used / quota) * 100 : used > 0 ? null : 0;
+            const level = used > 0 && used >= quota ? "exceeded" : Number(percent) >= 90 ? "near-limit" : "normal";
             return (
-                <div className="cell-stack">
-                    <span>{bytes(v ?? Number(r.u) + Number(r.d))}</span>
-                    <progress
-                        max={r.transfer_enable || 1}
-                        value={Number(r.u) + Number(r.d)}
-                    />
+                <div className="user-traffic" data-level={level}>
+                    <div className="user-traffic-values">
+                        <span>{bytes(used)}</span>
+                        <span className="muted"> / {bytes(quota)}</span>
+                    </div>
+                    <div className="user-traffic-meter">
+                        <progress
+                            max={100}
+                            value={Math.min(percent ?? 100, 100)}
+                            aria-label="流量使用进度"
+                            aria-valuetext={`已用 ${bytes(used)}，总流量 ${bytes(quota)}`}
+                        />
+                        <small>{percent === null ? "超额" : percent > 0 && percent < 0.1 ? "<0.1%" : `${percent.toLocaleString("zh-CN", { maximumFractionDigits: 1 })}%`}</small>
+                    </div>
                 </div>
             );
+        }
     }
     if (id === "plans") {
         if (k === "name")

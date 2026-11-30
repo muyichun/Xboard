@@ -998,6 +998,53 @@ Route::prefix('api/v2/admin-test/{endpoint}')->middleware('admin')->group(functi
 
 
 @scenario
+async def user_usage(d):
+    p = d.p
+    output = Path(os.getenv("ADMIN_TEST_OUTPUT", "/tmp/xboard-admin-qa"))
+    await d.go("user/manage")
+    base = records(await d.api("user/fetch", {}))[0]
+    examples = [(70.71, 300, "23.6%"), (95, 100, "95%"), (110, 100, "110%"), (0, 0, "0%"), (1, 0, "超额")]
+    rows = [{**base, "id": 1000 + i, "email": f"usage-{i}@admin-test.invalid", "u": round(used * 1024 ** 3), "d": 0,
+             "total_used": round(used * 1024 ** 3), "transfer_enable": quota * 1024 ** 3} for i, (used, quota, _) in enumerate(examples)]
+
+    async def response(route):
+        await route.fulfill(json={"data": rows, "total": len(rows)})
+
+    await p.route("**/user/fetch*", response)
+    try:
+        await p.reload()
+        await expect(p.get_by_role("columnheader", name="流量用量")).to_be_visible()
+        for old in ["已用流量", "总流量"]:
+            await expect(p.get_by_role("columnheader", name=old)).to_have_count(0)
+        for i, (_, _, percent) in enumerate(examples):
+            cell = d.row(f"usage-{i}@").locator(".user-traffic")
+            await expect(cell).to_contain_text(percent)
+            await expect(cell.get_by_role("progressbar")).to_have_attribute("aria-valuetext", re.compile("已用 .*，总流量 .*"))
+        await expect(d.row("usage-0@").locator(".user-traffic-values")).to_have_text("70.71 GB / 300 GB")
+        for theme in ["light", "dark"]:
+            await p.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", theme == "dark")
+            contrast = await p.locator(".user-traffic progress").evaluate_all("""bars => {
+                const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+                const luminance = color => {
+                    ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
+                    const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+                    });
+                    return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+                };
+                return bars.map(bar => {
+                    const s = getComputedStyle(bar), a = luminance(s.color), b = luminance(s.backgroundColor);
+                    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+                });
+            }""")
+            assert min(contrast) >= 3, (theme, contrast)
+            await p.locator(".table-scroll").screenshot(path=output / f"user-usage-{theme}.png")
+    finally:
+        await p.unroute("**/user/fetch*", response)
+        await p.reload()
+
+
+@scenario
 async def user_details(d):
     p = d.p
     output = Path(os.getenv("ADMIN_TEST_OUTPUT", "/tmp/xboard-admin-qa"))

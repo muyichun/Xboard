@@ -607,16 +607,24 @@ export const modules: Module[] = [
             required("content", "内容（HTML）", "code"),
             f("img_url", "封面图片 URL"),
             f("content_tags", "标签", "tags", {
-                reservedTag: "弹窗",
-                hint: "弹窗状态在公告列表中设置。",
+                hint: "添加「弹窗」标签可开启弹窗通知。",
             }),
         ],
         editSeed: (r) => ({
             ...r,
-            content_tags: (r.tags || []).filter(
-                (tag: string) => tag !== "弹窗",
-            ),
+            content_tags: [...(r.tags || [])],
         }),
+        savePayload: (values, row) => {
+            const tags: string[] = values.content_tags || [];
+            const popup = tags.includes("弹窗");
+            const wasPopup = Boolean(row.popup ?? row.tags?.includes("弹窗"));
+            return {
+                ...values,
+                content_tags: tags.filter((tag) => tag !== "弹窗"),
+                // Only an explicit tag change should overwrite a concurrent list toggle.
+                ...(popup !== wasPopup ? { popup } : {}),
+            };
+        },
         save: "notice/save",
         sort: "notice/sort",
         actions: [toggle("notice/show"), drop("notice/drop")],

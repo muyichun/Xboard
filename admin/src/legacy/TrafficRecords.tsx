@@ -96,6 +96,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                             Number(row.record_at),
                                             timezone,
                                         );
+                                        const day = q.data?.daily_summary?.[date];
                                         const previousDate = index
                                             ? trafficDate(
                                                   Number(
@@ -108,9 +109,19 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                             <Fragment key={row.id}>
                                                 {date !== previousDate && (
                                                     <tr className="traffic-day-row">
-                                                        <th colSpan={6}>
-                                                            {date}
+                                                        <th colSpan={day ? 2 : 6} scope="row">
+                                                            {date}{day && <small>当日合计{day.actual_incomplete ? " · 上下行仅含已记录用量" : ""}</small>}
                                                         </th>
+                                                        {day && <>
+                                                            <td className="traffic-number" data-total="upload">
+                                                                <span className="traffic-amount"><ArrowUp className="traffic-upload" size={13} aria-hidden="true" />{bytes(day.upload)}</span>
+                                                            </td>
+                                                            <td className="traffic-number" data-total="download">
+                                                                <span className="traffic-amount"><ArrowDown className="traffic-download" size={13} aria-hidden="true" />{bytes(day.download)}</span>
+                                                            </td>
+                                                            <td />
+                                                            <td className="traffic-number traffic-billed" data-total="billed">{bytes(day.billed)}</td>
+                                                        </>}
                                                     </tr>
                                                 )}
                                                 <tr className="traffic-data-row">

@@ -73,6 +73,8 @@ for ($i = 1; $i <= 22; $i++) {
 }
 // A legacy-only record proves that history is not silently relabeled as node data.
 StatUser::create(['user_id' => 3, 'server_rate' => 2, 'record_at' => strtotime('2026-10-20'), 'record_type' => 'd', 'u' => 2048, 'd' => 4096]);
+// Historical zero-rate billing cannot reconstruct actual usage; never claim it is complete.
+StatUser::create(['user_id' => 2, 'server_rate' => 0, 'record_at' => strtotime('2026-10-21'), 'record_type' => 'd', 'u' => 7, 'd' => 9]);
 DB::beginTransaction();
 $recent = $row->replicate();
 $recent->server_id = 9900;

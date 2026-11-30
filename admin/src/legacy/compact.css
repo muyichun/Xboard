@@ -73,6 +73,19 @@
 .table-scroll [data-column="description"],
 .table-scroll [data-column="subject"] { min-width: 180px; white-space: normal; overflow-wrap: anywhere; }
 .table-scroll .user-email { min-width: 200px; }
+.user-traffic { width: 180px; font-variant-numeric: tabular-nums; --usage-color: #0284c7; }
+.dark .user-traffic { --usage-color: #38bdf8; }
+.user-traffic[data-level="near-limit"] { --usage-color: #b45309; }
+.dark .user-traffic[data-level="near-limit"] { --usage-color: #fbbf24; }
+.user-traffic[data-level="exceeded"] { --usage-color: #dc2626; }
+.dark .user-traffic[data-level="exceeded"] { --usage-color: #f87171; }
+.user-traffic-values { white-space: nowrap; }
+.user-traffic-meter { display: flex; align-items: center; gap: 8px; }
+.user-traffic-meter small { flex-shrink: 0; min-width: 40px; text-align: right; color: var(--muted); font-size: 11px; }
+.user-traffic progress { flex: 1; min-width: 0; width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--border); color: var(--usage-color); accent-color: var(--usage-color); }
+.user-traffic progress::-webkit-progress-bar { background: var(--border); }
+.user-traffic progress::-webkit-progress-value { background: var(--usage-color); }
+.user-traffic progress::-moz-progress-bar { background: var(--usage-color); border-radius: 3px; }
 .table-scroll .tags { min-width: 130px; max-width: 220px; white-space: normal; }
 .status-badge { padding: 1px 7px; font-size: 12px; line-height: 18px; border-radius: 4px; }
 .visibility-switch { width: 28px; height: 26px; border-radius: 4px; }
@@ -430,6 +443,9 @@
 .traffic-note { margin-block: 8px; }
 .traffic-pagination { padding: 8px 0 12px; }
 .traffic-table small { margin-top: 2px; }
+.traffic-table .traffic-day-row > * { background: var(--hover); color: var(--text); border-top: 1px solid var(--border); font-weight: 600; padding-block: 7px; }
+.traffic-table .traffic-day-row:first-child > * { border-top: 0; }
+.traffic-day-row small { display: inline; margin-left: 8px; font-weight: 400; }
 .ticket-sidebar { width: 240px; padding: 8px; }
 .ticket-sidebar input { margin-bottom: 8px; }
 .ticket-sidebar > button { padding: 8px; gap: 4px; }

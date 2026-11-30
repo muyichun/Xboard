@@ -98,6 +98,17 @@ async def main():
         assert int(combined["summary"]["download"]) == 532705
         assert int(combined["summary"]["billed"]) == 797671
         assert combined["summary"]["actual_incomplete"] is False
+        days = combined["daily_summary"]
+        assert days["2026-11-26"] == {"upload": 6237, "download": 12463, "billed": 14223, "actual_incomplete": False}
+        assert days["2026-11-27"] == {"upload": 9, "download": 10, "billed": 28, "actual_incomplete": False}
+        assert days["2026-10-20"] == {"upload": 1024, "download": 2048, "billed": 6144, "actual_incomplete": False}
+        for key in ["upload", "download", "billed"]:
+            assert sum(day[key] for day in days.values()) == combined["summary"][key]
+        incomplete = await api({"user_id": 2, "combined": 1})
+        assert incomplete["daily_summary"]["2026-10-21"] == {"upload": 0, "download": 0, "billed": 16, "actual_incomplete": True}
+        assert incomplete["daily_summary"]["2026-11-26"]["actual_incomplete"] is False
+        empty = await api({"user_id": 1, "combined": 1})
+        assert not empty["daily_summary"] and empty["total"] == 0
         assert [r["record_at"] for r in combined["data"]] == sorted(
             [r["record_at"] for r in combined["data"]], reverse=True
         )
@@ -119,6 +130,8 @@ async def main():
         )
         assert len(combined_page["data"]) == 1
         assert combined_page["summary"] == combined["summary"]
+        assert combined_page["daily_summary"] == days
+        assert combined_page["data"][0]["record_at"] == 1795622400
         for invalid in [
             {"pageSize": 0},
             {"pageSize": 501},
@@ -171,15 +184,18 @@ async def main():
                 node
             )
         day_rows = dialog.locator(".traffic-day-row")
-        await expect(day_rows.nth(0)).to_have_text("2026-11-27")
-        await expect(day_rows.nth(1)).to_have_text("2026-11-26")
-        await expect(day_rows.nth(2)).to_have_text("2026-11-25")
+        await expect(day_rows.nth(0)).to_contain_text("2026-11-27")
+        await expect(day_rows.nth(1)).to_contain_text("2026-11-26")
+        await expect(day_rows.nth(2)).to_contain_text("2026-11-25")
+        day_26 = day_rows.filter(has_text="2026-11-26")
+        for key, amount in [("upload", "6.09 KB"), ("download", "12.17 KB"), ("billed", "13.89 KB")]:
+            await expect(day_26.locator(f'[data-total="{key}"]')).to_have_text(amount)
         assert not re.search(r"\b\d{2}:\d{2}:\d{2}\b", await dialog.inner_text())
         await expect(dialog.locator(".traffic-table")).to_contain_text("0×")
         assert "iB" not in await dialog.inner_text()
         assert "已选择" not in await dialog.inner_text()
-        await expect(dialog.locator(".traffic-upload")).to_have_count(20)
-        await expect(dialog.locator(".traffic-download")).to_have_count(20)
+        await expect(rows.locator(".traffic-upload")).to_have_count(20)
+        await expect(rows.locator(".traffic-download")).to_have_count(20)
 
         await dialog.get_by_label("流量每页条数").select_option("10")
         await expect(rows).to_have_count(10)
@@ -193,6 +209,7 @@ async def main():
         await expect(dialog.locator(".traffic-date").last).to_have_text("时间未知")
         await dialog.get_by_label("流量上一页").click()
         await dialog.get_by_label("流量上一页").click()
+        await dialog.locator(".traffic-records").evaluate("e => e.scrollTop = 0")
         await dialog.screenshot(path=str(OUT / "traffic-light.png"))
         await page.evaluate("document.documentElement.classList.add('dark')")
         await dialog.screenshot(path=str(OUT / "traffic-dark.png"))

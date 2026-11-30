@@ -6,6 +6,27 @@ import { moduleById } from "../src/modules/registry";
 import { nodeFields, nodeTypes } from "../src/modules/fields";
 import { dynamicFields, dynamicValues } from "../src/modules/settings";
 import { rowsOf, countOf } from "../src/lib/utils";
+describe("公告弹窗标签兼容性", () => {
+    const notice = moduleById("notices")!;
+    it("回显弹窗标签，普通编辑不覆盖其他页面修改的弹窗状态", () => {
+        const row = { title: "公告", content: "正文", tags: ["更新", "弹窗"], popup: true };
+        const seed = notice.editSeed!(row);
+        expect(seed.content_tags).toEqual(["更新", "弹窗"]);
+        const values = serializeValues(notice.fields!, initialValues(notice.fields!, seed));
+        const payload = notice.savePayload!({ ...values, title: "新标题" }, seed);
+        expect(payload.content_tags).toEqual(["更新"]);
+        for (const key of ["popup", "show", "tags"]) expect(payload).not.toHaveProperty(key);
+        expect(row.tags).toEqual(["更新", "弹窗"]);
+    });
+    it("明确增删弹窗标签才提交对应状态，也兼容旧记录和新公告", () => {
+        expect(notice.savePayload!({ content_tags: ["更新", "弹窗"] }, { tags: ["更新"] }))
+            .toMatchObject({ content_tags: ["更新"], popup: true });
+        expect(notice.savePayload!({ content_tags: ["更新"] }, { tags: ["更新", "弹窗"] }))
+            .toMatchObject({ content_tags: ["更新"], popup: false });
+        expect(notice.savePayload!({ content_tags: ["弹窗"] }, {}))
+            .toMatchObject({ content_tags: [], popup: true });
+    });
+});
 describe("金额、流量与时间接口契约", () => {
     it("用户列表余额是元，保存不再乘100，邀请关系保持", () => {
         const m = moduleById("users")!;

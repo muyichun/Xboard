@@ -29,8 +29,7 @@ users.columns = [
     c("banned", "状态"),
     c("plan.name", "订阅"),
     c("group.name", "权限组"),
-    c("total_used", "已用流量", "bytes"),
-    c("transfer_enable", "总流量", "bytes"),
+    c("total_used", "流量用量", "bytes"),
     c("expired_at", "到期时间", "time"),
 ];
 users.actions = [

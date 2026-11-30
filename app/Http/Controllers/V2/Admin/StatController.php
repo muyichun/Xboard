@@ -376,15 +376,24 @@ class StatController extends Controller
                 ?: strcmp((string) $left['id'], (string) $right['id']);
         });
 
-        $summary = ['upload' => 0, 'download' => 0, 'billed' => 0, 'actual_incomplete' => false];
+        $timezone = config('app.timezone', 'Asia/Shanghai');
+        $emptySummary = ['upload' => 0, 'download' => 0, 'billed' => 0, 'actual_incomplete' => false];
+        $summary = $emptySummary;
+        $dailySummary = [];
         foreach ($rows as $row) {
+            $date = \Carbon\Carbon::createFromTimestamp($row['record_at'], $timezone)->toDateString();
+            $dailySummary[$date] ??= $emptySummary;
             if ($row['u'] === null || $row['d'] === null) {
                 $summary['actual_incomplete'] = true;
+                $dailySummary[$date]['actual_incomplete'] = true;
             } else {
                 $summary['upload'] += $row['u'];
                 $summary['download'] += $row['d'];
+                $dailySummary[$date]['upload'] += $row['u'];
+                $dailySummary[$date]['download'] += $row['d'];
             }
             $summary['billed'] += $row['billed_u'] + $row['billed_d'];
+            $dailySummary[$date]['billed'] += $row['billed_u'] + $row['billed_d'];
         }
 
         $page = $request->integer('page', 1);
@@ -393,7 +402,9 @@ class StatController extends Controller
             'data' => array_slice($rows, ($page - 1) * $pageSize, $pageSize),
             'total' => count($rows),
             'summary' => $summary,
-            'timezone' => config('app.timezone', 'Asia/Shanghai'),
+            // Aggregate before pagination so a split day keeps its complete totals.
+            'daily_summary' => $dailySummary,
+            'timezone' => $timezone,
         ];
     }
 
