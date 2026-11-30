@@ -98,6 +98,8 @@ async def main():
         assert int(combined["summary"]["download"]) == 532705
         assert int(combined["summary"]["billed"]) == 797671
         assert combined["summary"]["actual_incomplete"] is False
+        recent = next(row for row in combined["data"] if row["record_at"] == 1795708800)
+        assert recent["base_rate"] == 0.75 and recent["billing_factor"] == 2
         days = combined["daily_summary"]
         assert days["2026-11-26"] == {"upload": 6237, "download": 12463, "billed": 14223, "actual_incomplete": False}
         assert days["2026-11-27"] == {"upload": 9, "download": 10, "billed": 28, "actual_incomplete": False}
@@ -183,6 +185,7 @@ async def main():
             await expect(rows.nth(index).locator(".traffic-node > span")).to_have_text(
                 node
             )
+        await expect(rows.first.locator(".traffic-rate")).to_have_text("0.75× * 2x")
         day_rows = dialog.locator(".traffic-day-row")
         await expect(day_rows.nth(0)).to_contain_text("2026-11-27")
         await expect(day_rows.nth(1)).to_contain_text("2026-11-26")
@@ -211,8 +214,6 @@ async def main():
         await dialog.get_by_label("流量上一页").click()
         await dialog.locator(".traffic-records").evaluate("e => e.scrollTop = 0")
         await dialog.screenshot(path=str(OUT / "traffic-light.png"))
-        await page.evaluate("document.documentElement.classList.add('dark')")
-        await dialog.screenshot(path=str(OUT / "traffic-dark.png"))
         for width in [390, 320]:
             await page.set_viewport_size({"width": width, "height": 844})
             assert await dialog.evaluate(
@@ -225,7 +226,7 @@ async def main():
         assert not errors, errors
         await browser.close()
         print(
-            "PASS unified daily node/rate ledger, residual legacy history, descending minutes, paging, no search/tabs and Chromium light/dark/mobile"
+            "PASS unified daily node/rate ledger, residual legacy history, descending minutes, paging, no search/tabs and Chromium light/mobile"
         )
 
 

@@ -208,12 +208,12 @@ export function Cell({
                 </Status>
             );
         if (k === "expired_at") {
-            const expired = v != null && Number(v) * 1000 <= Date.now();
+            const state = v == null ? "permanent" : Number(v) * 1000 <= Date.now() ? "expired" : "active";
+            const label = { permanent: "长期有效", expired: "已到期", active: "未到期" }[state];
+            const value = v == null ? "长期有效" : time(v);
             return (
-                <span
-                    className={expired ? "error" : undefined}
-                >
-                    {v != null ? time(v) : "长期有效"}
+                <span className={`expiry-${state}`} title={label} aria-label={`${label}：${value}`}>
+                    {value}
                 </span>
             );
         }

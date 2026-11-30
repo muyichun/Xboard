@@ -20,8 +20,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Search,
-    Sun,
-    Moon,
     LogOut,
     Menu,
     ChevronsLeft,
@@ -159,11 +157,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         [closedSections, setClosedSections] = useState(closedSidebarSections),
         [mobile, setMobile] = useState(false),
         [command, setCommand] = useState(false),
-        [theme, setTheme] = useState(
-            localStorage.getItem("xboard.next.theme") || "light",
-        ),
-        [profile, setProfile] = useState(false),
-        [themeMenu, setThemeMenu] = useState(false);
+        [profile, setProfile] = useState(false);
     const location = useLocation();
     const sidebarNav = useRef<HTMLElement>(null);
     const plugin = useQuery({
@@ -194,18 +188,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         );
     }
     useEffect(() => {
-        const media = matchMedia("(prefers-color-scheme: dark)");
-        const update = () =>
-            document.documentElement.classList.toggle(
-                "dark",
-                theme === "dark" || (theme === "system" && media.matches),
-            );
-        update();
-        media.addEventListener("change", update);
-        localStorage.setItem("xboard.next.theme", theme);
-        return () => media.removeEventListener("change", update);
-    }, [theme]);
-    useEffect(() => {
         const handler = (e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
                 e.preventDefault();
@@ -218,7 +200,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     useEffect(() => {
         setMobile(false);
         setProfile(false);
-        setThemeMenu(false);
     }, [location.pathname]);
     const pluginMenus = rowsOf(plugin.data)
         .filter((p) => p.is_installed && p.is_enabled)
@@ -400,37 +381,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                         <kbd aria-hidden="true">⌘K</kbd>
                     </button>
                     <div className="topbar-right">
-                        <HeaderPopover
-                            label="切换主题"
-                            triggerClassName="button button-ghost button-icon"
-                            trigger={
-                                theme === "dark" ? (
-                                    <Sun size={20} />
-                                ) : (
-                                    <Moon size={20} />
-                                )
-                            }
-                            open={themeMenu}
-                            onOpenChange={setThemeMenu}
-                        >
-                            {[
-                                ["light", "浅色"],
-                                ["dark", "深色"],
-                                ["system", "跟随系统"],
-                            ].map(([key, label]) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    onClick={() => {
-                                        setTheme(key);
-                                        setThemeMenu(false);
-                                    }}
-                                >
-                                    {label}
-                                    {theme === key ? " ✓" : ""}
-                                </button>
-                            ))}
-                        </HeaderPopover>
                         <HeaderPopover
                             label="用户菜单"
                             triggerClassName="button button-ghost button-icon avatar"

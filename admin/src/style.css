@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 :root {
     font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
     font-size: 16px;
@@ -16,18 +15,6 @@
     --hover: #f5f7fa;
     --danger: #d44045;
     color-scheme: light;
-}
-.dark {
-    --bg: #111720;
-    --surface: #18212e;
-    --text: #e3eaf5;
-    --muted: #94a3b8;
-    --border: #2a3748;
-    --accent: #6ba0ff;
-    --accent-soft: #203656;
-    --hover: #202c3c;
-    --danger: #ff8585;
-    color-scheme: dark;
 }
 * {
     box-sizing: border-box;
@@ -242,10 +229,6 @@ pre {
     font-size: 0.75rem;
     white-space: nowrap;
     font-weight: 550;
-}
-.dark .badge {
-    background: #163d30;
-    color: #7ed6aa;
 }
 .badge-muted {
     background: var(--hover) !important;
@@ -680,14 +663,6 @@ thead .actions-cell {
 .notice-error {
     background: #fff0f0;
     color: #b8313a;
-}
-.dark .notice-success {
-    background: #19382b;
-    color: #91dbb2;
-}
-.dark .notice-error {
-    background: #412226;
-    color: #ffa4ac;
 }
 .metric-grid {
     display: grid;
@@ -1558,8 +1533,6 @@ thead .actions-cell {
 .traffic-amount { display: inline-flex; align-items: center; gap: 6px; }
 .traffic-upload { color: #059669; }
 .traffic-download { color: #2563eb; }
-.dark .traffic-upload { color: #34d399; }
-.dark .traffic-download { color: #60a5fa; }
 .traffic-rate-cell { text-align: center; white-space: nowrap; }
 .traffic-rate { display: inline-block; min-width: 34px; border: 1px solid var(--border); padding: 1px 7px; border-radius: 4px; font-size: 12px; }
 .traffic-billed { font-weight: 550; }

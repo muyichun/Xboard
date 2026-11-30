@@ -17,6 +17,13 @@ const queryClient = new QueryClient({
     },
 });
 document.documentElement.lang = "zh-CN";
+document.documentElement.classList.remove("dark");
+document.documentElement.style.colorScheme = "light";
+try {
+    localStorage.removeItem("xboard.next.theme");
+} catch {
+    // Theme preferences are no longer used, including when storage is disabled.
+}
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>

@@ -74,11 +74,8 @@
 .table-scroll [data-column="subject"] { min-width: 180px; white-space: normal; overflow-wrap: anywhere; }
 .table-scroll .user-email { min-width: 200px; }
 .user-traffic { width: 180px; font-variant-numeric: tabular-nums; --usage-color: #0284c7; }
-.dark .user-traffic { --usage-color: #38bdf8; }
 .user-traffic[data-level="near-limit"] { --usage-color: #b45309; }
-.dark .user-traffic[data-level="near-limit"] { --usage-color: #fbbf24; }
 .user-traffic[data-level="exceeded"] { --usage-color: #dc2626; }
-.dark .user-traffic[data-level="exceeded"] { --usage-color: #f87171; }
 .user-traffic-values { white-space: nowrap; }
 .user-traffic-meter { display: flex; align-items: center; gap: 8px; }
 .user-traffic-meter small { flex-shrink: 0; min-width: 40px; text-align: right; color: var(--muted); font-size: 11px; }
@@ -463,3 +460,7 @@
     .multi-picker > summary, .machine-select, .machine-select-item { min-height: 38px; }
     .extension-toolbar > input, .extension-toolbar > select { height: 38px; }
 }
+
+.expiry-expired { color: #b91c1c; font-weight: 500; }
+.expiry-permanent { color: #7e22ce; font-weight: 500; }
+.expiry-active { color: #1d4ed8; font-weight: 500; }

@@ -66,8 +66,7 @@ async def main():
         for kind in ['node', 'user']:
             assert captures['next'][kind] == captures['legacy'][kind], kind
         await old.close()
-        for theme in ['light', 'dark']:
-            await p.evaluate('(dark) => document.documentElement.classList.toggle("dark", dark)', theme == 'dark')
+        for theme in ['light']:
             await p.locator('.dashboard-ranks').screenshot(path=output / f'rank-{theme}.png')
         # Recent/custom ranges include whole days and a complete preceding period.
         for days in ['7', '30', '-1', '0']:
@@ -80,8 +79,7 @@ async def main():
         await d.go('server/manage')
         row = d.row('增长排行节点')
         await expect(row).to_be_visible()
-        for theme in ['light', 'dark']:
-            await p.evaluate('(dark) => document.documentElement.classList.toggle("dark", dark)', theme == 'dark')
+        for theme in ['light']:
             for cell, left, right in [('.node-name-cell', 'button.text-link', '.protocol-badge'), ('.node-machine-cell', 'button.text-link', '.status-badge')]:
                 a, b = await row.locator(cell).locator(left).bounding_box(), await row.locator(cell).locator(right).bounding_box()
                 assert abs(a['y'] + a['height'] / 2 - b['y'] - b['height'] / 2) < 2
@@ -120,8 +118,7 @@ async def main():
 
         await row.get_by_role('button', name='增长排行节点', exact=True).click()
         picker = d.dialog.locator('#field-machine_id')
-        for theme in ['light', 'dark']:
-            await p.evaluate('(dark) => document.documentElement.classList.toggle("dark", dark)', theme == 'dark')
+        for theme in ['light']:
             await picker.click()
             for key, label, color in [('up', '在线', 'green'), ('down', '离线', 'red'), ('flat', '未激活', 'gray'), ('new', '从未上报', 'orange')]:
                 option = p.get_by_role('option').filter(has_text='排行验收服务器-' + key)

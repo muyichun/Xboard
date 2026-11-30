@@ -23,21 +23,6 @@
         "Microsoft YaHei",
         sans-serif;
 }
-.dark {
-    --bg: #020817;
-    --surface: #020817;
-    --text: #f8fafc;
-    --muted: #9aabc2;
-    --border: #243248;
-    --accent: #e5eeff;
-    --accent-soft: #1b2940;
-    --hover: #141f32;
-    --danger: #f87171;
-    --chart-income: #83adff;
-    --chart-commission: #52d5bd;
-    --metric-green: #43d5a4;
-    --metric-amber: #ffab70;
-}
 .legacy-shell {
     --panel-sidebar-width: 254px;
     --workspace-gutter: 32px;
@@ -599,9 +584,6 @@
 }
 .toggle.on {
     background: #15803d;
-}
-.dark .toggle.on {
-    background: #16a34a;
 }
 .toggle.on span {
     transform: translateX(14px);
@@ -1607,31 +1589,6 @@ progress::-webkit-progress-value {
     color: var(--muted);
     text-align: center;
 }
-.dark .status-green {
-    background: #052e16;
-    color: #86efac;
-    border-color: #14532d;
-}
-.dark .status-orange {
-    background: #422006;
-    color: #fde047;
-    border-color: #713f12;
-}
-.dark .status-red {
-    background: #450a0a;
-    color: #fca5a5;
-    border-color: #7f1d1d;
-}
-.dark .status-blue {
-    color: #93c5fd;
-    background: #172554;
-    border-color: #1e40af;
-}
-.dark .status-purple {
-    color: #d8b4fe;
-    background: #3b0764;
-    border-color: #6b21a8;
-}
 .settings-panel .toolbar input[type="email"] {
     min-width: 250px;
     flex: 1;
@@ -1765,8 +1722,4 @@ progress::-webkit-progress-value {
 .visibility-switch[aria-checked="true"] {
     color: #166534;
     background: #dcfce7;
-}
-.dark .visibility-switch[aria-checked="true"] {
-    color: #86efac;
-    background: #14532d;
 }

@@ -370,6 +370,14 @@ class StatController extends Controller
             $rows[] = $bucket;
         }
 
+        // The activation time is deployment metadata, never a change to billed bytes.
+        // Resolve from report-time bounds rather than today's editable node rate.
+        $billingStartedAt = (int) admin_setting('traffic_billing_factor_started_at', 0);
+        foreach ($rows as &$row) {
+            $row = array_merge($row, $this->trafficBillingBreakdown($row, $billingStartedAt));
+        }
+        unset($row);
+
         usort($rows, static function (array $left, array $right): int {
             return $right['record_at'] <=> $left['record_at']
                 ?: ($right['last_report_at'] ?? 0) <=> ($left['last_report_at'] ?? 0)
@@ -405,6 +413,26 @@ class StatController extends Controller
             // Aggregate before pagination so a split day keeps its complete totals.
             'daily_summary' => $dailySummary,
             'timezone' => $timezone,
+        ];
+    }
+
+    private function trafficBillingBreakdown(array $row, int $startedAt): array
+    {
+        $factor = null;
+        if ($startedAt > 0 && $row['record_at'] > 0) {
+            $first = $row['first_report_at'];
+            $last = $row['last_report_at'];
+            if ($row['source'] === 'legacy') {
+                $first = $row['record_at'];
+                $last = \Carbon\Carbon::createFromTimestamp($first, config('app.timezone'))->addDay()->timestamp - 1;
+            }
+            if ($first !== null && $last !== null) {
+                $factor = $first >= $startedAt ? 2 : ($last < $startedAt ? 1 : null);
+            }
+        }
+        return [
+            'base_rate' => $factor === null ? null : $row['server_rate'] / $factor,
+            'billing_factor' => $factor,
         ];
     }
 

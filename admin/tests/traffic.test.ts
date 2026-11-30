@@ -2,11 +2,19 @@ import { describe, it, expect } from "vitest";
 import { bytes } from "../src/lib/utils";
 import {
     trafficDate,
+    trafficRateLabel,
     trafficReportTime,
     trafficUsage,
 } from "../src/lib/traffic";
 
 describe("用户流量明细", () => {
+    it("显示基础倍率和额外扣费，历史不伪造拆分", () => {
+        expect(trafficRateLabel({ server_rate: 2, base_rate: 1, billing_factor: 2 })).toBe("1× * 2x");
+        expect(trafficRateLabel({ server_rate: 6, base_rate: 3, billing_factor: 2 })).toBe("3× * 2x");
+        expect(trafficRateLabel({ server_rate: 1, base_rate: 1, billing_factor: 1 })).toBe("1× * 1x");
+        expect(trafficRateLabel({ server_rate: 0, base_rate: 0, billing_factor: 2 })).toBe("0× * 2x");
+        expect(trafficRateLabel({ server_rate: 2, base_rate: null, billing_factor: null })).toBe("2×");
+    });
     it("使用熟悉的单位且保持1024换算", () => {
         expect([0, 1024, 1024 ** 2, 1.5 * 1024 ** 3].map(bytes)).toEqual([
             "0 B",

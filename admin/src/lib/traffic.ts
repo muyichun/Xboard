@@ -41,3 +41,14 @@ export function trafficReportTime(row: Row, timezone: string) {
     const last = trafficDate(Number(row.last_report_at), timezone, true);
     return first === last ? first : `${first}–${last}`;
 }
+
+export function trafficRateLabel(row: Row) {
+    const rate = Number(row.server_rate);
+    const base = Number(row.base_rate);
+    const factor = Number(row.billing_factor);
+    const format = (value: number) => value.toLocaleString("zh-CN", { maximumFractionDigits: 4 });
+    if (row.base_rate != null && row.billing_factor != null && Number.isFinite(base) && base >= 0 && Number.isFinite(factor) && factor > 0) {
+        return `${format(base)}× * ${format(factor)}x`;
+    }
+    return `${format(rate)}×`;
+}

@@ -11,6 +11,7 @@ Illuminate\Database\Eloquent\Model::unguard();
 admin_setting([
     'secure_path' => 'admin-test', 'app_name' => 'Xboard 隔离验收：management.example.invalid',
     'app_url' => 'http://127.0.0.1:7091', 'currency' => 'CNY',
+    'traffic_billing_factor_started_at' => strtotime('2026-11-27 00:00:00'),
     'server_ws_enable' => false, 'telegram_bot_enable' => false,
     'email_host' => '127.0.0.1', 'email_port' => 1025,
 ]);

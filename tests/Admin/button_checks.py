@@ -172,9 +172,7 @@ async def hover(d):
     one = d.row(d.tag + "鼠标甲")
     two = d.row(d.tag + "鼠标乙")
     await expect(one).to_be_visible()
-    for theme in ["浅色", "深色"]:
-        await d.click("切换主题")
-        await p.get_by_role("button", name=re.compile("^" + theme)).click()
+    for theme in ["浅色"]:
         await p.mouse.move(0, 0)
         baseline = await one.evaluate(
             "r=>[getComputedStyle(r).backgroundColor,getComputedStyle(r.lastElementChild).backgroundColor]"
@@ -352,8 +350,6 @@ async def hover(d):
         )
         await p.evaluate("window.scrollTo(0,0)")
         await p.mouse.move(0, 0)
-    await d.click("切换主题")
-    await p.get_by_role("button", name=re.compile("^浅色")).click()
 
 
 def records(data):
@@ -998,6 +994,22 @@ Route::prefix('api/v2/admin-test/{endpoint}')->middleware('admin')->group(functi
 
 
 @scenario
+async def light_theme(d):
+    p = d.p
+    await p.emulate_media(color_scheme="dark")
+    for preference in ["dark", "system"]:
+        await p.evaluate("v => localStorage.setItem('xboard.next.theme', v)", preference)
+        await p.reload()
+        await expect(p.locator(".workspace h1").first).to_be_visible()
+        await expect(p.get_by_role("button", name="切换主题")).to_have_count(0)
+        assert await p.locator("html").evaluate("e => !e.classList.contains('dark') && getComputedStyle(e).colorScheme === 'light'")
+        assert await p.evaluate("localStorage.getItem('xboard.next.theme')") is None
+        await d.go("user/manage")
+        assert await p.locator("html").evaluate("e => getComputedStyle(e).colorScheme") == "light"
+    await p.emulate_media(color_scheme="light")
+
+
+@scenario
 async def user_usage(d):
     p = d.p
     output = Path(os.getenv("ADMIN_TEST_OUTPUT", "/tmp/xboard-admin-qa"))
@@ -1006,6 +1018,7 @@ async def user_usage(d):
     examples = [(70.71, 300, "23.6%"), (95, 100, "95%"), (110, 100, "110%"), (0, 0, "0%"), (1, 0, "超额")]
     rows = [{**base, "id": 1000 + i, "email": f"usage-{i}@admin-test.invalid", "u": round(used * 1024 ** 3), "d": 0,
              "banned": int(i == 4), "online_count": int(i == 0),
+             "expired_at": 1 if i == 0 else None if i == 1 else 4102444800,
              "total_used": round(used * 1024 ** 3), "transfer_enable": quota * 1024 ** 3} for i, (used, quota, _) in enumerate(examples)]
 
     async def response(route):
@@ -1020,12 +1033,13 @@ async def user_usage(d):
         for i, (_, _, percent) in enumerate(examples):
             status = d.row(f"usage-{i}@").get_by_text("封禁" if i == 4 else "正常", exact=True)
             await expect(status).to_have_class(re.compile("status-red" if i == 4 else "status-blue"))
+            expiry = "expired" if i == 0 else "permanent" if i == 1 else "active"
+            await expect(d.row(f"usage-{i}@").locator(".expiry-" + expiry)).to_be_visible()
             cell = d.row(f"usage-{i}@").locator(".user-traffic")
             await expect(cell).to_contain_text(percent)
             await expect(cell.get_by_role("progressbar")).to_have_attribute("aria-valuetext", re.compile("已用 .*，总流量 .*"))
         await expect(d.row("usage-0@").locator(".user-traffic-values")).to_have_text("70.71 GB / 300 GB")
-        for theme in ["light", "dark"]:
-            await p.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", theme == "dark")
+        for theme in ["light"]:
             contrast = await p.locator(".user-traffic progress").evaluate_all("""bars => {
                 const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
                 const luminance = color => {
@@ -1073,9 +1087,8 @@ async def user_details(d):
     for key in ["created_at", "updated_at"]:
         expected = await p.evaluate("v => new Date(typeof v === 'number' ? v * 1000 : v).toLocaleString('zh-CN', {hour12: false})", user[key])
         await expect(d.dialog.locator(f'[data-key="{key}"] dd')).to_have_text(expected)
-    for theme, width, height in [("light", 1440, 640), ("dark", 1440, 640), ("dark", 390, 844)]:
+    for theme, width, height in [("light", 1440, 640), ("light", 390, 844)]:
         await p.set_viewport_size({"width": width, "height": height})
-        await p.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", theme == "dark")
         body = d.dialog.locator(".user-details")
         await body.evaluate("e => e.scrollTop = 0")
         url = d.dialog.locator('[data-key="subscribe_url"]')
@@ -1098,7 +1111,6 @@ async def user_details(d):
     assert await p.evaluate("window.testCopied") == user["subscribe_url"]
     await d.close()
     await p.set_viewport_size({"width": 1440, "height": 900})
-    await p.evaluate("() => document.documentElement.classList.remove('dark')")
     # Other lists keep a single, working detail entry in the primary column.
     for path, name, prefix in [
         ("server/machine", "隔离负载机器", "服务器详情"),

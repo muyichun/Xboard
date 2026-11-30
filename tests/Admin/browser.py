@@ -1099,10 +1099,9 @@ async def main():
             await check_node_batch(page, route, api)
 
             await route("users")
-            await page.get_by_role("button", name="切换主题").click()
-            await page.get_by_role("button", name="深色", exact=True).click()
-            await expect(page.locator("html")).to_have_class("dark")
-            await page.screenshot(path=str(OUT / "users-dark.png"), full_page=True)
+            await expect(page.get_by_role("button", name="切换主题")).to_have_count(0)
+            assert await page.locator("html").evaluate("e => getComputedStyle(e).colorScheme") == "light"
+            await page.screenshot(path=str(OUT / "users-light.png"), full_page=True)
             await page.set_viewport_size({"width": 390, "height": 844})
             await page.get_by_role("button", name="切换导航").click()
             await expect(page.locator(".sidebar")).to_have_class("sidebar mobile-open")
@@ -1122,7 +1121,7 @@ async def main():
                     overflow[path] = width
             assert not overflow, f"Mobile menu pages overflowed: {overflow}"
             print(
-                f"PASS dark mode and mobile layout on {len(set(links))} menu pages",
+                f"PASS fixed light theme and mobile layout on {len(set(links))} menu pages",
                 flush=True,
             )
             await page.evaluate(
