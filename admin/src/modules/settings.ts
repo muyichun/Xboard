@@ -28,6 +28,7 @@ const labels: Row = {
     ticket_must_wait_reply: "工单等待回复限制",
     plan_change_enable: "允许更换套餐",
     reset_traffic_method: "流量重置方式",
+    traffic_billing_factor: "全局基准倍率",
     surplus_enable: "开启套餐折抵",
     new_order_event_id: "新购触发事件",
     renew_order_event_id: "续费触发事件",
@@ -122,6 +123,13 @@ export function configFields(group: string, values: Row): Field[] {
             );
         }
         const label = labels[key] || key.toUpperCase();
+        if (key === "traffic_billing_factor")
+            return f(key, label, "number", {
+                required: true,
+                min: 0.01,
+                max: 100,
+                hint: "计费倍率 = 节点倍率 × 全局基准倍率。支持 0.01–100，最多两位小数；保存后仅影响新上报流量，历史用量不变。",
+            });
         if (key === "try_out_plan_id")
             return f(key, label, "select", {
                 source: "plans",

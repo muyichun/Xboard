@@ -22,6 +22,8 @@ function report(int $node, float $rate, array $data, string $at, ?string $name =
 $migration = require '/www/database/migrations/2026_11_27_000001_create_stat_user_nodes_table.php';
 $migration->down();
 $migration->up();
+$snapshotsMigration = require '/www/database/migrations/2026_12_01_000001_add_billing_snapshots_to_stat_user_nodes.php';
+$snapshotsMigration->up();
 trafficCheck(Illuminate\Support\Facades\Schema::hasTable('v2_stat_user'), 'Additive migration rollback preserves legacy tables');
 DB::beginTransaction();
 $oldJob = new StatUserJob(['id' => 9000, 'name' => '旧队列', 'rate' => 1], [3 => [100, 200]], 'shadowsocks');

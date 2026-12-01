@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
-    private const TRAFFIC_BILLING_FACTOR = 2;
 
     /**
      * Get the remaining days until the next traffic reset for a user.
@@ -127,7 +126,8 @@ class UserService
 
         // Freeze the effective billing rate once, at receipt, for both quota and ledgers.
         // Keep raw bytes and stored node rates intact; older queued reports retain their rate.
-        $server['rate'] = (float) $server['rate'] * self::TRAFFIC_BILLING_FACTOR;
+        $server['billing_factor'] = (float) admin_setting('traffic_billing_factor', 2);
+        $server['rate'] = (float) $server['rate'] * $server['billing_factor'];
 
         $timestamp = strtotime(date('Y-m-d'));
         collect($data)->chunk(1000)->each(function ($chunk) use ($timestamp, $server, $protocol) {

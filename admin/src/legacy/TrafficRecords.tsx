@@ -84,7 +84,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                     <th>使用节点</th>
                                     <th className="traffic-number">上行流量</th>
                                     <th className="traffic-number">下行流量</th>
-                                    <th className="traffic-rate-cell" title="蓝色：节点倍率；橙色：底层扣费倍率。按记录发生时的规则展示">计费倍率</th>
+                                    <th className="traffic-rate-cell" title="蓝色：节点倍率；橙色：全局基准倍率。按记录发生时的规则展示">计费倍率</th>
                                     <th className="traffic-number">计费流量</th>
                                 </tr>
                             </thead>
@@ -178,11 +178,11 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                                         </span>
                                                     </td>
                                                     <td className="traffic-rate-cell">
-                                                        <span className="traffic-rate" title={rateParts == null ? "历史总倍率：无法确认额外扣费倍数，保留原记录" : `节点倍率 ${rateParts.base}，底层扣费倍率 ${rateParts.factor}，合计 ${row.server_rate}×`}>
+                                                        <span className="traffic-rate" title={rateParts == null ? "历史总倍率：无法确认额外扣费倍数，保留原记录" : `节点倍率 ${rateParts.base}，全局基准倍率 ${rateParts.factor}，合计 ${row.server_rate}×`}>
                                                             {rateParts ? <>
                                                                 <span className="traffic-rate-base" title="节点倍率">{rateParts.base}</span>
                                                                 {" * "}
-                                                                <span className="traffic-rate-factor" title="底层扣费倍率">{rateParts.factor}</span>
+                                                                <span className="traffic-rate-factor" title="全局基准倍率">{rateParts.factor}</span>
                                                             </> : trafficRateLabel(row)}
                                                         </span>
                                                     </td>

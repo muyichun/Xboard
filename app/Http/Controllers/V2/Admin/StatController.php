@@ -289,10 +289,13 @@ class StatController extends Controller
         $nodeBuckets = [];
         $detailBilling = [];
 
-        foreach (StatUserNode::where('user_id', $userId)->get() as $record) {
+        $records = StatUserNode::where('user_id', $userId)->get()
+            ->flatMap(fn (StatUserNode $record) => $record->billingBuckets());
+        foreach ($records as $record) {
             $rateKey = sprintf('%.4F', (float) $record->server_rate);
             $dayRateKey = $record->record_at . '|' . $rateKey;
-            $nodeKey = $dayRateKey . '|' . $record->server_id;
+            $nodeKey = $dayRateKey . '|' . $record->server_id . '|'
+                . ($record->billing_factor === null ? 'legacy' : sprintf('%.2F', $record->billing_factor));
 
             if (!isset($nodeBuckets[$nodeKey])) {
                 $nodeBuckets[$nodeKey] = [
@@ -302,6 +305,7 @@ class StatController extends Controller
                     'server_id' => $record->server_id,
                     'server_name' => $record->server_name,
                     'server_rate' => (float) $record->server_rate,
+                    'billing_factor' => $record->billing_factor,
                     'server_types' => [],
                     'u' => 0,
                     'd' => 0,
@@ -378,6 +382,30 @@ class StatController extends Controller
         }
         unset($row);
 
+        // Merge proven historical/snapshot buckets with the same factors, while keeping
+        // ambiguous historical intervals separate. This avoids duplicate rows on rollout day.
+        $mergedRows = [];
+        foreach ($rows as $row) {
+            $key = $row['source'] === 'node' && $row['billing_factor'] !== null
+                ? implode('|', ['factor', $row['record_at'], $row['server_id'],
+                    sprintf('%.4F', $row['server_rate']), sprintf('%.2F', $row['billing_factor'])])
+                : $row['id'];
+            if (!isset($mergedRows[$key])) {
+                $row['id'] = $key;
+                $mergedRows[$key] = $row;
+                continue;
+            }
+            foreach (['u', 'd', 'billed_u', 'billed_d'] as $column) {
+                $mergedRows[$key][$column] += $row[$column];
+            }
+            $mergedRows[$key]['first_report_at'] = min($mergedRows[$key]['first_report_at'], $row['first_report_at']);
+            $mergedRows[$key]['last_report_at'] = max($mergedRows[$key]['last_report_at'], $row['last_report_at']);
+            $protocols = array_unique(explode(' / ', $mergedRows[$key]['server_type'] . ' / ' . $row['server_type']));
+            sort($protocols);
+            $mergedRows[$key]['server_type'] = implode(' / ', $protocols);
+        }
+        $rows = array_values($mergedRows);
+
         usort($rows, static function (array $left, array $right): int {
             return $right['record_at'] <=> $left['record_at']
                 ?: ($right['last_report_at'] ?? 0) <=> ($left['last_report_at'] ?? 0)
@@ -418,6 +446,12 @@ class StatController extends Controller
 
     private function trafficBillingBreakdown(array $row, int $startedAt): array
     {
+        if (isset($row['billing_factor'])) {
+            return [
+                'base_rate' => $row['server_rate'] / $row['billing_factor'],
+                'billing_factor' => $row['billing_factor'],
+            ];
+        }
         $factor = null;
         if ($startedAt > 0 && $row['record_at'] > 0) {
             $first = $row['first_report_at'];

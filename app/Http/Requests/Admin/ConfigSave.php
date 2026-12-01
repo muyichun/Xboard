@@ -37,6 +37,7 @@ class ConfigSave extends FormRequest
         'currency_symbol' => '',
         'ticket_must_wait_reply' => '',
         // subscribe
+        'traffic_billing_factor' => 'sometimes|required|numeric|between:0.01,100|decimal:0,2',
         'plan_change_enable' => '',
         'reset_traffic_method' => 'in:0,1,2,3,4',
         'surplus_enable' => '',
@@ -128,6 +129,10 @@ class ConfigSave extends FormRequest
     {
         // illiteracy prompt
         return [
+            'traffic_billing_factor.required' => '请填写全局基准倍率',
+            'traffic_billing_factor.numeric' => '全局基准倍率必须为数字',
+            'traffic_billing_factor.between' => '全局基准倍率应在 0.01–100 之间',
+            'traffic_billing_factor.decimal' => '全局基准倍率最多保留两位小数',
             'app_url.url' => '站点URL格式不正确，必须携带http(s)://',
             'subscribe_url.url' => '订阅URL格式不正确，必须携带http(s)://',
             'server_token.min' => '通讯密钥长度必须大于16位',

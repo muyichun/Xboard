@@ -123,7 +123,7 @@ export const nodeFields: Field[] = [
     required("server_port", "监听端口"),
     required("rate", "流量倍率", "number", {
         default: 1, min: 0,
-        hint: "实际计费倍率为节点倍率 × 2；0 表示免流量。",
+        hint: "实际计费倍率为节点倍率 × 全局基准倍率（系统配置 → 订阅设置）；0 表示免流量。",
     }),
     f("machine_id", "所属机器", "select", { source: "machines" }),
     f("group_ids", "权限组", "multi", { source: "groups" }),

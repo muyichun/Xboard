@@ -79,7 +79,7 @@ export const settingsNavigation = [
 const settingsOrder: Record<string, string[]> = {
     site: ["app_name", "app_description", "app_url", "force_https", "logo", "subscribe_url", "try_out_plan_id", "try_out_hour", "tos_url", "currency", "currency_symbol", "ticket_must_wait_reply", "stop_register"],
     safe: ["secure_path", "email_verify", "email_whitelist_enable", "email_whitelist_suffix", "email_gmail_limit_enable", "register_limit_by_ip_enable", "register_limit_count", "register_limit_expire", "password_limit_enable", "password_limit_count", "password_limit_expire", "captcha_enable", "captcha_type"],
-    subscribe: ["plan_change_enable", "reset_traffic_method", "surplus_enable", "new_order_event_id", "renew_order_event_id", "change_order_event_id", "show_info_to_server_enable", "show_protocol_to_server_enable", "default_remind_expire", "default_remind_traffic", "subscribe_path"],
+    subscribe: ["traffic_billing_factor", "plan_change_enable", "reset_traffic_method", "surplus_enable", "new_order_event_id", "renew_order_event_id", "change_order_event_id", "show_info_to_server_enable", "show_protocol_to_server_enable", "default_remind_expire", "default_remind_traffic", "subscribe_path"],
     server: ["server_token", "server_pull_interval", "server_push_interval", "device_limit_mode", "server_ws_enable", "server_ws_url"],
     email: ["email_host", "email_port", "email_encryption", "email_username", "email_password", "email_from_address", "email_from_name"],
     app: ["windows_version", "windows_download_url", "macos_version", "macos_download_url", "android_version", "android_download_url"],
