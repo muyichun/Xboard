@@ -8,13 +8,16 @@ if (!app()->environment('testing') || !str_contains(config('database.connections
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\TrafficResetLog;
 use App\Services\TrafficResetService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 $service = app(TrafficResetService::class);
 $originalNow = Carbon::getTestNow();
 $originalTimezone = config('app.timezone');
 $failure = null;
+$transaction = false;
 config(['app.timezone' => 'Asia/Shanghai']);
 $cases = [
     // A 31st-day subscription resets once on November 30, then on December 31.
@@ -51,10 +54,44 @@ try {
     $user->expired_at = Carbon::parse('2032-12-31', 'Asia/Shanghai')->timestamp;
     $user->setRelation('plan', new Plan(['reset_traffic_method' => Plan::RESET_TRAFFIC_NEVER]));
     if ($service->calculateNextResetTime($user) !== null) throw new RuntimeException('Disabled reset policy must remain disabled');
-    echo "PASS monthly reset: short months, exact boundaries, leap February, year rollover, ordinary days and disabled policies\n";
+
+    DB::beginTransaction();
+    $transaction = true;
+    Carbon::setTestNow(Carbon::parse('2026-12-01 03:13:27', 'Asia/Shanghai'));
+    $user = User::findOrFail(3);
+    $user->plan->update(['reset_traffic_method' => Plan::RESET_TRAFFIC_MONTHLY]);
+    $lastReset = Carbon::parse('2026-11-30 03:13:29', 'Asia/Shanghai')->timestamp;
+    $user->update([
+        'u' => 12345, 'd' => 67890, 'last_reset_at' => $lastReset,
+        // Eligibility uses the real clock; the scheduling calculation uses the frozen clock.
+        'next_reset_at' => time() - 1, 'reset_count' => 5, 'banned' => 0,
+        'expired_at' => Carbon::parse('2099-12-31 03:12:34', 'Asia/Shanghai')->timestamp,
+    ]);
+    $logCount = TrafficResetLog::where('user_id', $user->id)->count();
+    if ($service->checkAndReset($user, TrafficResetLog::SOURCE_CRON)) throw new RuntimeException('A stale short-month schedule reset traffic twice');
+    $user->refresh();
+    if ($user->u !== 12345 || $user->d !== 67890 || $user->reset_count !== 5 || $user->last_reset_at !== $lastReset
+        || $user->next_reset_at !== Carbon::parse('2026-12-31 03:12:34', 'Asia/Shanghai')->timestamp
+        || TrafficResetLog::where('user_id', $user->id)->count() !== $logCount) {
+        throw new RuntimeException('Stale schedule correction changed counters or reset history');
+    }
+    Carbon::setTestNow(Carbon::parse('2026-12-31 03:13:29', 'Asia/Shanghai'));
+    $user->update(['next_reset_at' => time() - 1]);
+    if (!$service->checkAndReset($user, TrafficResetLog::SOURCE_CRON)) throw new RuntimeException('A legitimate monthly reset was skipped');
+    $user->refresh();
+    if ($user->u !== 0 || $user->d !== 0 || $user->reset_count !== 6
+        || $user->next_reset_at !== Carbon::parse('2027-01-31 03:12:34', 'Asia/Shanghai')->timestamp) {
+        throw new RuntimeException('Legitimate reset counters or next date are incorrect');
+    }
+    $user->update(['u' => 100, 'd' => 200]);
+    if (!$service->performReset($user, TrafficResetLog::SOURCE_ORDER) || $user->fresh()->getTotalUsedTraffic() !== 0) {
+        throw new RuntimeException('Explicit purchased reset must still work');
+    }
+    echo "PASS monthly reset: short months, leap February, year rollover, stale schedule preservation, legitimate cycles and purchased resets\n";
 } catch (Throwable $error) {
     $failure = $error;
 } finally {
+    if ($transaction) DB::rollBack();
     Carbon::setTestNow($originalNow);
     config(['app.timezone' => $originalTimezone]);
 }

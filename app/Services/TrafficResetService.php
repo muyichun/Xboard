@@ -25,6 +25,19 @@ class TrafficResetService
       return false;
     }
 
+    // Older releases may already have scheduled a second reset after a short month.
+    $method = $user->plan?->reset_traffic_method ?? (int) admin_setting('reset_traffic_method', Plan::RESET_TRAFFIC_MONTHLY);
+    if ($user->plan !== null && $method === Plan::RESET_TRAFFIC_MONTHLY && $user->expired_at !== null && $user->last_reset_at) {
+      $timezone = config('app.timezone');
+      $lastReset = Carbon::createFromTimestamp($user->last_reset_at, $timezone);
+      $nextReset = $this->getNextMonthlyReset($user, $lastReset);
+      if ($nextReset->timestamp > Carbon::now($timezone)->timestamp) {
+        $user->update(['next_reset_at' => $nextReset->timestamp]);
+        $this->clearUserCache($user);
+        return false;
+      }
+    }
+
     return $this->performReset($user, $triggerSource);
   }
 
