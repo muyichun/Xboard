@@ -1535,6 +1535,8 @@ thead .actions-cell {
 .traffic-download { color: #2563eb; }
 .traffic-rate-cell { text-align: center; white-space: nowrap; }
 .traffic-rate { display: inline-block; min-width: 34px; border: 1px solid var(--border); padding: 1px 7px; border-radius: 4px; font-size: 12px; }
+.traffic-rate-base { color: #1d4ed8; font-weight: 600; }
+.traffic-rate-factor { color: #b45309; font-weight: 600; }
 .traffic-billed { font-weight: 550; }
 .traffic-table .traffic-empty { height: 120px; text-align: center; color: var(--muted); }
 .traffic-billing-note { margin: 8px 0; }

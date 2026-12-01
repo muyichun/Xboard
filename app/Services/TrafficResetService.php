@@ -131,20 +131,15 @@ class TrafficResetService
     $resetDay = $expiredAt->day;
     $resetTime = [$expiredAt->hour, $expiredAt->minute, $expiredAt->second];
     
-    $currentMonthTarget = $from->copy()->day($resetDay)->setTime(...$resetTime);
+    // Clamp before comparing: day(31) in November otherwise overflows into December 1.
+    $currentMonthTarget = $from->copy()->startOfMonth();
+    $currentMonthTarget->day(min($resetDay, $currentMonthTarget->daysInMonth))->setTime(...$resetTime);
     if ($currentMonthTarget->timestamp > $from->timestamp) {
       return $currentMonthTarget;
     }
     
-    $nextMonthTarget = $from->copy()->startOfMonth()->addMonths(1)->day($resetDay)->setTime(...$resetTime);
-    
-    if ($nextMonthTarget->month !== ($from->month % 12) + 1) {
-      $nextMonth = ($from->month % 12) + 1;
-      $nextYear = $from->year + ($from->month === 12 ? 1 : 0);
-      $lastDayOfNextMonth = Carbon::create($nextYear, $nextMonth, 1)->endOfMonth()->day;
-      $targetDay = min($resetDay, $lastDayOfNextMonth);
-      $nextMonthTarget = Carbon::create($nextYear, $nextMonth, $targetDay)->setTime(...$resetTime);
-    }
+    $nextMonthTarget = $from->copy()->startOfMonth()->addMonth();
+    $nextMonthTarget->day(min($resetDay, $nextMonthTarget->daysInMonth))->setTime(...$resetTime);
     
     return $nextMonthTarget;
   }

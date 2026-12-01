@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { request } from "../lib/api";
 import { bytes, rowsOf, errorMessage } from "../lib/utils";
-import { trafficDate, trafficReportTime, trafficUsage, trafficRateLabel } from "../lib/traffic";
+import { trafficDate, trafficReportTime, trafficUsage, trafficRateLabel, trafficRateParts } from "../lib/traffic";
 import { Button } from "../components/ui/button";
 import { Loading, ErrorState } from "../components/Feedback";
 
@@ -84,7 +84,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                     <th>使用节点</th>
                                     <th className="traffic-number">上行流量</th>
                                     <th className="traffic-number">下行流量</th>
-                                    <th className="traffic-rate-cell" title="基础倍率 × 额外扣费倍数，按记录发生时的规则展示">计费倍率</th>
+                                    <th className="traffic-rate-cell" title="蓝色：节点倍率；橙色：底层扣费倍率。按记录发生时的规则展示">计费倍率</th>
                                     <th className="traffic-number">计费流量</th>
                                 </tr>
                             </thead>
@@ -92,6 +92,7 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                 {rows.length ? (
                                     rows.map((row, index) => {
                                         const usage = trafficUsage(row, true);
+                                        const rateParts = trafficRateParts(row);
                                         const date = trafficDate(
                                             Number(row.record_at),
                                             timezone,
@@ -177,8 +178,12 @@ export function TrafficRecords({ userId }: { userId: number }) {
                                                         </span>
                                                     </td>
                                                     <td className="traffic-rate-cell">
-                                                        <span className="traffic-rate" title={row.billing_factor == null ? "历史总倍率：无法确认额外扣费倍数，保留原记录" : `基础倍率 ${row.base_rate}×，额外扣费 ${row.billing_factor} 倍，合计 ${row.server_rate}×`}>
-                                                            {trafficRateLabel(row)}
+                                                        <span className="traffic-rate" title={rateParts == null ? "历史总倍率：无法确认额外扣费倍数，保留原记录" : `节点倍率 ${rateParts.base}，底层扣费倍率 ${rateParts.factor}，合计 ${row.server_rate}×`}>
+                                                            {rateParts ? <>
+                                                                <span className="traffic-rate-base" title="节点倍率">{rateParts.base}</span>
+                                                                {" * "}
+                                                                <span className="traffic-rate-factor" title="底层扣费倍率">{rateParts.factor}</span>
+                                                            </> : trafficRateLabel(row)}
                                                         </span>
                                                     </td>
                                                     <td className="traffic-number traffic-billed">
