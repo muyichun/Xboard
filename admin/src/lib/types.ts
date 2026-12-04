@@ -26,6 +26,7 @@ export type Field = {
         | "env";
     span?: 1 | 2;
     reservedTag?: string;
+    showSwitchState?: boolean;
     language?: string;
     required?: boolean;
     options?: Option[];

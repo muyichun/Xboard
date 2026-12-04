@@ -529,7 +529,7 @@ export function Form({
                         );
                     if (f.kind === "boolean")
                         return (
-                            <label className="switch-line">
+                            <label className={f.showSwitchState ? "switch-line switch-line-status" : "switch-line"}>
                                 <input
                                     id={id}
                                     type="checkbox"
@@ -544,7 +544,7 @@ export function Form({
                                         )
                                     }
                                 />
-                                <span className="sr-only">
+                                <span className={f.showSwitchState ? "switch-state" : "sr-only"}>
                                     {field.value
                                         ? "已开启"
                                         : "已关闭"}

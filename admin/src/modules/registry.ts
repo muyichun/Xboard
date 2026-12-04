@@ -531,7 +531,7 @@ export const modules: Module[] = [
         fields: [
             required("name", "服务器名称"),
             f("notes", "备注", "textarea"),
-            f("is_active", "启用", "boolean", { default: true }),
+            f("is_active", "启用", "boolean", { default: true, showSwitchState: true }),
         ],
         save: "server/machine/save",
         actions: [drop("server/machine/drop")],
