@@ -470,3 +470,12 @@
 .expiry-expired { color: #b91c1c; font-weight: 500; }
 .expiry-permanent { color: #7e22ce; font-weight: 500; }
 .expiry-active { color: #1d4ed8; font-weight: 500; }
+
+/* Keep machine summary compact while distinguishing each metric. */
+.machine-summary [data-tone="total"] { --metric-color: #60a5fa; }
+.machine-summary [data-tone="online"] { --metric-color: #34d399; }
+.machine-summary [data-tone="offline"] { --metric-color: #f87171; }
+.machine-summary [data-tone="load"] { --metric-color: #fbbf24; }
+.machine-summary [data-tone="nodes"] { --metric-color: #c084fc; }
+.machine-summary [data-tone] { border-color: color-mix(in srgb, var(--metric-color) 35%, var(--border)); background: color-mix(in srgb, var(--metric-color) 5%, var(--surface)); }
+.machine-summary [data-tone] strong { color: var(--metric-color); }

@@ -584,24 +584,27 @@ export default function Resource({
             {m.id === "machines" && (
                 <div className="machine-summary">
                     {[
-                        ["服务器总数", originalRows.length],
+                        ["服务器总数", originalRows.length, "total"],
                         [
                             "在线",
                             originalRows.filter(
                                 (r) => machineState(r) === "online",
                             ).length,
+                            "online",
                         ],
                         [
                             "离线 / 失联",
                             originalRows.filter(
                                 (r) => machineState(r) !== "online",
                             ).length,
+                            "offline",
                         ],
                         [
                             "高负载",
                             originalRows.filter((r) =>
                                 highLoad(r.load_status || {}),
                             ).length,
+                            "load",
                         ],
                         [
                             "承载节点",
@@ -609,9 +612,10 @@ export default function Resource({
                                 (n, r) => n + Number(r.servers_count || 0),
                                 0,
                             ),
+                            "nodes",
                         ],
-                    ].map(([label, value]) => (
-                        <div className="panel" key={label}>
+                    ].map(([label, value, tone]) => (
+                        <div className="panel" key={label} data-tone={tone}>
                             <span>{label}</span>
                             <strong>{value}</strong>
                         </div>
