@@ -1703,6 +1703,103 @@ async def legacy_controls(d):
 
 
 @scenario
+async def node_groups(d):
+    # Exercise production-shaped settings without real node addresses or keys.
+    for name in [d.tag + "2g套餐", d.tag + "保留组"]:
+        await d.api("server/group/save", {"name": name})
+    groups = records(await d.api("server/group/fetch"))
+    small = next(g for g in groups if g["name"] == d.tag + "2g套餐")
+    keep = next(g for g in groups if g["name"] == d.tag + "保留组")
+    kinds = ["vless", "vmess", "trojan", "anytls", "hysteria"]
+    for kind in kinds:
+        settings = {"tls": 0, "network": "tcp"}
+        cert = None
+        if kind == "vless":
+            settings = {
+                "tls": 2,
+                "network": "tcp",
+                "network_settings": [],
+                "tls_settings": {"server_name": None, "allow_insecure": False},
+                "reality_settings": {
+                    "server_name": "node.invalid", "server_port": "443",
+                    "public_key": "fixture-public", "private_key": "fixture-private",
+                    "short_id": None,
+                },
+                "flow": "xtls-rprx-vision",
+                "encryption": {
+                    "enabled": False, "encryption": None, "decryption": None,
+                },
+                "multiplex": {
+                    "enabled": False, "protocol": "smux", "max_connections": 8,
+                    "padding": False,
+                    "brutal": {"enabled": False, "up_mbps": 100, "down_mbps": 100},
+                },
+                "utls": {"enabled": True, "fingerprint": "chrome"},
+            }
+        elif kind in ["anytls", "hysteria"]:
+            settings = {
+                "tls": {
+                    "server_name": "node.invalid", "allow_insecure": False,
+                    "ech": {
+                        "enabled": False, "config": None, "query_server_name": None,
+                        "key": None, "key_path": None, "config_path": None,
+                    },
+                },
+            }
+            if kind == "hysteria":
+                settings.update({
+                    "version": 2, "bandwidth": {"up": None, "down": None},
+                    "obfs": {"open": False, "type": "salamander", "password": None},
+                    "hop_interval": None,
+                })
+            else:
+                settings["padding_scheme"] = ["stop=8", "0=30-30", "1=100-400"]
+            cert = {
+                "cert_mode": "content", "domain": "node.invalid",
+                "cert_content": "fixture certificate", "key_content": "fixture key",
+            }
+        await d.api("server/manage/save", {
+            "name": d.tag + kind, "type": kind, "host": "node.invalid",
+            "port": 443, "server_port": 443, "rate": 1,
+            "group_ids": [str(small["id"]), str(keep["id"])],
+            "protocol_settings": settings, "cert_config": cert,
+        })
+    await d.go("server/manage")
+    # No page reload between cancelling, reopening, saving and switching nodes.
+    for kind in kinds:
+        name = d.tag + kind
+        await d.row(name).get_by_role("button", name=name, exact=True).click()
+        picker = d.dialog.locator('[data-field="group_ids"]')
+        await picker.locator("summary").click()
+        small_box = picker.get_by_role("checkbox", name=small["name"], exact=True)
+        keep_box = picker.get_by_role("checkbox", name=keep["name"], exact=True)
+        await expect(small_box).to_be_checked()
+        await small_box.uncheck()
+        await expect(d.dialog).to_be_visible()
+        await expect(small_box).not_to_be_checked()
+        await expect(keep_box).to_be_checked()
+        await keep_box.uncheck()
+        await expect(picker.locator("summary")).to_have_text("请选择")
+        await keep_box.check()
+        await d.click("取消", d.dialog)
+        nodes = records(await d.api("server/manage/getNodes"))
+        record = next(r for r in nodes if r["name"] == name)
+        assert set(map(str, record["group_ids"])) == {
+            str(small["id"]), str(keep["id"])
+        }, "Cancel changed bindings"
+        await d.row(name).get_by_role("button", name=name, exact=True).click()
+        await picker.locator("summary").click()
+        await small_box.uncheck()
+        await d.save("server/manage/save")
+        nodes = records(await d.api("server/manage/getNodes"))
+        record = next(r for r in nodes if r["name"] == name)
+        assert list(map(str, record["group_ids"])) == [
+            str(keep["id"])
+        ], "Wrong persisted bindings"
+        print("PASS permission groups:", kind, flush=True)
+
+
+@scenario
 async def node_editor(d):
     await d.go("server/manage")
     headers = await d.p.locator("thead th").all_text_contents()
@@ -1798,7 +1895,11 @@ async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(
             executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"),
-            args=["--no-sandbox", "--disable-dev-shm-usage"],
+            args=[
+                "--no-sandbox", "--disable-dev-shm-usage",
+                *(["--force-renderer-accessibility=complete"]
+                  if os.getenv("ADMIN_TEST_ACCESSIBILITY") else []),
+            ],
         )
         ctx = await browser.new_context(
             viewport={"width": 1440, "height": 900},
@@ -1821,6 +1922,7 @@ async def main():
         page.on("dialog", lambda dialog: dialog.accept())
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))
+        page.on("crash", lambda _: errors.append("Browser renderer crashed"))
         failed = []
         for name in sys.argv[1:] or CASES:
             try:
