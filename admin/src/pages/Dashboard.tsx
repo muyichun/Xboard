@@ -314,7 +314,7 @@ function TrafficRank({ type }: { type: "node" | "user" }) {
     return (
         <section className="panel">
             <header className="section-header">
-                <h2>{type === "node" ? "节点流量排行" : "用户流量排行"}</h2>
+                <h2>{type === "node" ? "节点流量排行" : "用户流量排行"}<span className="rank-basis">{type === "node" ? "原始流量" : "计费流量"}</span></h2>
                 <Range
                     {...{ days, setDays, start, setStart, end, setEnd }}
                     rank

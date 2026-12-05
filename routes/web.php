@@ -75,7 +75,7 @@ Route::get('/', function (Request $request) {
 
 //TODO:: 兼容
 Route::get('/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key')))), function (Request $request) {
-    $adminUi = $request->query('admin_ui', admin_setting('admin_ui', 'legacy'));
+    $adminUi = $request->query('admin_ui', 'next');
 
     return view($adminUi === 'next' ? 'admin-next' : 'admin', [
         'title' => admin_setting('app_name', 'XBoard'),

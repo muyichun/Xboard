@@ -36,7 +36,6 @@ import { Button } from "./components/ui/button";
 import { Loading, ErrorState, Notice } from "./components/Feedback";
 import CommandSearch from "./components/CommandSearch";
 import { HeaderPopover } from "./components/HeaderPopover";
-import { legacyAdminHref } from "./legacy/entry";
 import { pluginMenuItems } from "./legacy/pluginMenus";
 const Dashboard = lazy(() => import("./pages/Dashboard")),
     Resource = lazy(() => import("./pages/Resource")),
@@ -402,14 +401,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                                 <LogOut size={15} />
                                 退出登录
                             </button>
-                            <a
-                                href={legacyAdminHref(
-                                    location.pathname,
-                                    location.search,
-                                )}
-                            >
-                                原版管理端
-                            </a>
                         </HeaderPopover>
                     </div>
                 </header>

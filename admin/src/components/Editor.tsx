@@ -22,7 +22,7 @@ export default function CodeEditor({
             language={language}
             value={value}
             onChange={(v) => onChange(v || "")}
-            theme="light"
+            theme="vs-dark"
             options={{
                 minimap: { enabled: false },
                 fontSize: 14,

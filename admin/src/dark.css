@@ -1,0 +1,73 @@
+/* Default dark admin palette, including semantic status colors. */
+
+.dark .badge {
+    background: #163d30;
+    color: #7ed6aa;
+}
+.dark .notice-success {
+    background: #19382b;
+    color: #91dbb2;
+}
+.dark .notice-error {
+    background: #412226;
+    color: #ffa4ac;
+}
+.dark .traffic-upload { color: #34d399; }
+.dark .traffic-download { color: #60a5fa; }
+.dark {
+    color-scheme: dark;
+    --bg: #020817;
+    --surface: #020817;
+    --text: #f8fafc;
+    --muted: #9aabc2;
+    --border: #243248;
+    --accent: #e5eeff;
+    --accent-soft: #1b2940;
+    --hover: #141f32;
+    --danger: #f87171;
+    --chart-income: #83adff;
+    --chart-commission: #52d5bd;
+    --metric-green: #43d5a4;
+    --metric-amber: #ffab70;
+}
+.dark .toggle.on {
+    background: #16a34a;
+}
+.dark .status-green {
+    background: #052e16;
+    color: #86efac;
+    border-color: #14532d;
+}
+.dark .status-orange {
+    background: #422006;
+    color: #fde047;
+    border-color: #713f12;
+}
+.dark .status-red {
+    background: #450a0a;
+    color: #fca5a5;
+    border-color: #7f1d1d;
+}
+.dark .status-blue {
+    color: #93c5fd;
+    background: #172554;
+    border-color: #1e40af;
+}
+.dark .status-purple {
+    color: #d8b4fe;
+    background: #3b0764;
+    border-color: #6b21a8;
+}
+.dark .visibility-switch[aria-checked="true"] {
+    color: #86efac;
+    background: #14532d;
+}
+.rank-basis { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.dark .expiry-expired { color: #fca5a5; }
+.dark .expiry-permanent { color: #d8b4fe; }
+.dark .expiry-active { color: #93c5fd; }
+.dark .user-traffic { --usage-color: #38bdf8; }
+.dark .user-traffic[data-level="near-limit"] { --usage-color: #fbbf24; }
+.dark .user-traffic[data-level="exceeded"] { --usage-color: #f87171; }
+.dark .switch-state { border-color: #475569; background: #1e293b; color: #cbd5e1; }
+.dark .switch-line-status input:checked + .switch-state { border-color: #3b82f6; background: #172554; color: #bfdbfe; }

@@ -43,7 +43,6 @@ const labels: Row = {
     frontend_theme_header: "页头外观",
     frontend_theme_color: "主题颜色",
     frontend_background_url: "背景图片 URL",
-    admin_ui: "默认管理端",
     server_token: "节点通信密钥",
     server_pull_interval: "拉取间隔（秒）",
     server_push_interval: "推送间隔（秒）",
@@ -113,7 +112,7 @@ const templateNames: Record<string, string> = {
 };
 
 export function configFields(group: string, values: Row): Field[] {
-    return Object.entries(values).map(([key, value]) => {
+    return Object.entries(values).filter(([key]) => key !== "admin_ui").map(([key, value]) => {
         if (key.startsWith("subscribe_template_")) {
             const template = key.slice("subscribe_template_".length);
             return f(
@@ -139,11 +138,6 @@ export function configFields(group: string, values: Row): Field[] {
             return select(key, label, resetMethods);
         if (key.endsWith("_event_id"))
             return select(key, label, { "0": "不执行", "1": "重置流量" });
-        if (key === "admin_ui")
-            return select(key, label, {
-                legacy: "原管理端",
-                next: "新版管理端",
-            });
         if (key === "captcha_type")
             return select(key, label, {
                 recaptcha: "reCAPTCHA v2",
