@@ -23,7 +23,7 @@ class UserObserver
     $needsSync = $user->wasChanged($syncFields);
     $oldGroupId = $user->wasChanged('group_id') ? $user->getOriginal('group_id') : null;
 
-    if ($user->wasChanged(['plan_id', 'expired_at'])) {
+    if ($user->wasChanged(['plan_id', 'expired_at', 'traffic_reset_anchor_at'])) {
       $this->recalculateNextResetAt($user);
     }
 

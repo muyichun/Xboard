@@ -407,43 +407,63 @@ class OrderService
 
     private function buyByPeriod(Order $order, Plan $plan)
     {
-        // change plan process
-        if ((int) $order->type === Order::TYPE_UPGRADE) {
-            $this->user->expired_at = time();
+        $now = Carbon::now(config('app.timezone'))->timestamp;
+        $wasOnetime = $this->user->expired_at === null;
+        $startsCycle = $wasOnetime
+            || $this->user->expired_at <= $now
+            || in_array((int) $order->type, [Order::TYPE_NEW_PURCHASE, Order::TYPE_UPGRADE], true);
+
+        // Keep the opening day independently of a short month's clamped expiry.
+        if ($startsCycle) {
+            $this->user->traffic_reset_anchor_at = $now;
+        } elseif ($this->user->traffic_reset_anchor_at === null) {
+            // Legacy subscriptions keep their existing cycle until explicitly reconciled.
+            $this->user->traffic_reset_anchor_at = $this->user->expired_at;
         }
+        $this->user->expired_at = $this->getTime(
+            $order->period,
+            $startsCycle ? $now : $this->user->expired_at,
+            $this->user->traffic_reset_anchor_at
+        );
         $this->user->transfer_enable = $plan->transfer_enable * 1073741824;
-        // 从一次性转换到循环或者新购的时候，重置流量
-        if ($this->user->expired_at === NULL || $order->type === Order::TYPE_NEW_PURCHASE)
-            app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
         $this->user->plan_id = $plan->id;
         $this->user->group_id = $plan->group_id;
-        $this->user->expired_at = $this->getTime($order->period, $this->user->expired_at);
+        $this->user->setRelation('plan', $plan);
+        $resetService = app(TrafficResetService::class);
+        $this->user->next_reset_at = $resetService->calculateNextResetTime($this->user)?->timestamp;
+
+        // Decide from the old state, before replacing the perpetual expiry.
+        if ($wasOnetime || (int) $order->type === Order::TYPE_NEW_PURCHASE) {
+            $resetService->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
+        }
     }
 
     private function buyByOneTime(Plan $plan)
     {
-        app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
         $this->user->transfer_enable = $plan->transfer_enable * 1073741824;
         $this->user->plan_id = $plan->id;
         $this->user->group_id = $plan->group_id;
-        $this->user->expired_at = NULL;
+        $this->user->expired_at = null;
+        $this->user->traffic_reset_anchor_at = null;
+        $this->user->setRelation('plan', $plan);
+        app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER);
     }
 
     /**
-     * 计算套餐到期时间
-     * @param string $periodKey
-     * @param int $timestamp
-     * @return int
-     * @throws ApiException
+     * Extend by calendar months without overflow; renewals retain the opening day.
      */
-    private function getTime(string $periodKey, ?int $timestamp = null): int
+    private function getTime(string $periodKey, ?int $timestamp = null, ?int $anchor = null): int
     {
-        $timestamp = $timestamp < time() ? time() : $timestamp;
+        $now = Carbon::now(config('app.timezone'))->timestamp;
+        $timestamp = max($timestamp ?? $now, $now);
         $periodKey = PlanService::getPeriodKey($periodKey);
 
         if (isset(self::STR_TO_TIME[$periodKey])) {
-            $months = self::STR_TO_TIME[$periodKey];
-            return Carbon::createFromTimestamp($timestamp)->addMonths($months)->timestamp;
+            $from = Carbon::createFromTimestamp($timestamp, config('app.timezone'));
+            $opening = Carbon::createFromTimestamp($anchor ?? $timestamp, config('app.timezone'));
+            $target = $from->copy()->startOfMonth()->addMonths(self::STR_TO_TIME[$periodKey]);
+            return $target->day(min($opening->day, $target->daysInMonth))
+                ->setTime($from->hour, $from->minute, $from->second)->timestamp;
         }
 
         throw new ApiException('无效的套餐周期');

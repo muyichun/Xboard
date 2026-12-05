@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $parent_id 父账户ID
  * @property int|null $is_admin 是否管理员
  * @property int|null $next_reset_at 下次流量重置时间
+ * @property int|null $traffic_reset_anchor_at 订阅开通日期（月度重置基准）
  * @property int|null $last_reset_at 上次流量重置时间
  * @property int|null $telegram_id Telegram ID
  * @property int $reset_count 流量重置次数
@@ -77,6 +78,7 @@ class User extends Authenticatable
         'commission_rate' => 'float',
         'next_reset_at' => 'timestamp',
         'last_reset_at' => 'timestamp',
+        'traffic_reset_anchor_at' => 'timestamp',
     ];
     protected $hidden = ['password'];
 

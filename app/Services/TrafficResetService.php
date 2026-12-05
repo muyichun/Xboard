@@ -126,23 +126,18 @@ class TrafficResetService
    */
   private function getNextMonthFirstDay(Carbon $from): Carbon
   {
-    return $from->copy()->addMonth()->startOfMonth();
+    return $from->copy()->startOfMonth()->addMonth();
   }
 
   /**
-   * Get the next monthly reset time based on the user's expiration date.
-   *
-   * Logic:
-   * 1. If the user has no expiration date, reset on the 1st of each month.
-   * 2. If the user has an expiration date, use the day of that date as the monthly reset day.
-   * 3. Prioritize the reset day in the current month if it has not passed yet.
-   * 4. Handle cases where the day does not exist in a month (e.g., 31st in February).
+   * Use the original opening day, clamping only the target month.
+   * Legacy users without an anchor retain their expiry-based schedule.
    */
   private function getNextMonthlyReset(User $user, Carbon $from): Carbon
   {
-    $expiredAt = Carbon::createFromTimestamp($user->expired_at, config('app.timezone'));
-    $resetDay = $expiredAt->day;
-    $resetTime = [$expiredAt->hour, $expiredAt->minute, $expiredAt->second];
+    $anchor = Carbon::createFromTimestamp($user->traffic_reset_anchor_at ?? $user->expired_at, config('app.timezone'));
+    $resetDay = $anchor->day;
+    $resetTime = [$anchor->hour, $anchor->minute, $anchor->second];
     
     // Clamp before comparing: day(31) in November otherwise overflows into December 1.
     $currentMonthTarget = $from->copy()->startOfMonth();
