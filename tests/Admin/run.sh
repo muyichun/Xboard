@@ -29,7 +29,7 @@ docker run -d --name "$run_name" --network "$run_name" \
   -v "$project_dir/public/assets/admin-next:/www/public/assets/admin-next:ro" \
   -v "$project_dir/tests/Admin:/tests:ro" \
   --entrypoint sh "${ADMIN_TEST_IMAGE:-xboard:latest}" -c \
-  'touch /www/.docker/.data/admin-test.sqlite && redis-server --daemonize yes && php artisan migrate --force >/tmp/migrations.log && php /tests/seed.php && php /tests/parity.php && php /tests/active_users.php && php /tests/queue_leaders.php && php /tests/traffic.php && php /tests/traffic_billing.php && php /tests/traffic_rates.php && php /tests/traffic_factor.php && php /tests/traffic_reset.php && php artisan serve --host=0.0.0.0 --port=7001' >/dev/null
+  'touch /www/.docker/.data/admin-test.sqlite && redis-server --daemonize yes && php artisan migrate --force >/tmp/migrations.log && php /tests/seed.php && php /tests/parity.php && php /tests/active_users.php && php /tests/queue_leaders.php && php /tests/dashboard_stats.php && php /tests/queue_monitor.php && php /tests/traffic.php && php /tests/traffic_billing.php && php /tests/traffic_rates.php && php /tests/traffic_factor.php && php /tests/traffic_reset.php && php artisan serve --host=0.0.0.0 --port=7001' >/dev/null
 container_ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$run_name")"
 # The host browser, HTTP client and readiness check talk directly to the isolated container.
 unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY

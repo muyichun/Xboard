@@ -22,6 +22,7 @@ class StatServerJob implements ShouldQueue
     protected array $server;
     protected string $protocol;
     protected string $recordType;
+    protected ?int $receivedAt = null;
 
     public $tries = 3;
     public $timeout = 60;
@@ -45,13 +46,15 @@ class StatServerJob implements ShouldQueue
         $this->server = $server;
         $this->protocol = $protocol;
         $this->recordType = $recordType;
+        $this->receivedAt = time();
     }
 
     public function handle(): void
     {
+        $receivedAt = $this->receivedAt ?? time();
         $recordAt = $this->recordType === 'm'
-            ? strtotime(date('Y-m-01'))
-            : strtotime(date('Y-m-d'));
+            ? strtotime(date('Y-m-01', $receivedAt))
+            : strtotime(date('Y-m-d', $receivedAt));
 
         $u = $d = 0;
         foreach ($this->data as $traffic) {

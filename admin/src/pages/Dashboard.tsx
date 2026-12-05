@@ -36,11 +36,7 @@ import { DataTable, Pagination } from "../components/DataTable";
 import { DataView } from "../components/DataView";
 import type { Row } from "../lib/types";
 import { trafficRankRange } from "../lib/trafficRank";
-const date = (n = 0) => {
-    const d = new Date();
-    d.setDate(d.getDate() - n);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+import { dashboardDate as date, queueName, duration, retention } from "../lib/dashboard";
 const amountAxis = new Intl.NumberFormat("zh-CN", {
     style: "currency",
     currency: "CNY",
@@ -55,6 +51,7 @@ function Range({
     end,
     setEnd,
     rank = false,
+    timezone,
 }: {
     days: number;
     setDays: (n: number) => void;
@@ -63,6 +60,7 @@ function Range({
     end: string;
     setEnd: (s: string) => void;
     rank?: boolean;
+    timezone: string;
 }) {
     return (
         <div className="range-control">
@@ -73,8 +71,8 @@ function Range({
                     const n = Number(e.target.value);
                     setDays(n);
                     if (n >= 0) {
-                        setStart(date(n === 0 ? 0 : n - 1));
-                        setEnd(date());
+                        setStart(date(n === 0 ? 0 : n - 1, timezone));
+                        setEnd(date(0, timezone));
                     }
                 }}
             >
@@ -107,17 +105,20 @@ function Range({
         </div>
     );
 }
-function Income() {
+function Income({ timezone }: { timezone: string }) {
     const [days, setDays] = useState(30),
-        [start, setStart] = useState(date(29)),
-        [end, setEnd] = useState(date()),
+        [customStart, setStart] = useState(date(29, timezone)),
+        [customEnd, setEnd] = useState(date(0, timezone)),
         [showAmount, setShowAmount] = useState(true);
+    const start = days >= 0 ? date(days - 1, timezone) : customStart;
+    const end = days >= 0 ? date(0, timezone) : customEnd;
     const validRange = Boolean(start && end && start <= end);
     const q = useQuery({
         queryKey: ["dashboard-income", start, end],
         queryFn: () =>
             request("stat/getOrder", { start_date: start, end_date: end }),
         enabled: validRange,
+        refetchInterval: 60000,
     });
     const s = q.data?.data?.summary || {},
         rows = (q.data?.data?.list || [])
@@ -134,6 +135,7 @@ function Income() {
             <header className="section-header income-header">
                 <div>
                     <h2>收入概览</h2>
+                    <small className="muted">按付款日期统计，保留历史日报</small>
                     {validRange && (
                         <p className="tabular">
                             {start} 至 {end}
@@ -142,7 +144,7 @@ function Income() {
                 </div>
                 <div className="income-controls">
                     <Range
-                        {...{ days, setDays, start, setStart, end, setEnd }}
+                        {...{ days, setDays, start, setStart, end, setEnd, timezone }}
                     />
                     <div
                         className="income-mode"
@@ -295,10 +297,12 @@ function Income() {
         </section>
     );
 }
-function TrafficRank({ type }: { type: "node" | "user" }) {
+function TrafficRank({ type, timezone }: { type: "node" | "user"; timezone: string }) {
     const [days, setDays] = useState(0),
-        [start, setStart] = useState(date()),
-        [end, setEnd] = useState(date());
+        [customStart, setStart] = useState(date(0, timezone)),
+        [customEnd, setEnd] = useState(date(0, timezone));
+    const start = days >= 0 ? date(Math.max(0, days - 1), timezone) : customStart;
+    const end = days >= 0 ? date(0, timezone) : customEnd;
     const q = useQuery({
         queryKey: ["dashboard-rank", type, start, end],
         queryFn: () =>
@@ -307,16 +311,17 @@ function TrafficRank({ type }: { type: "node" | "user" }) {
                 ...trafficRankRange(start, end),
             }),
         enabled: !!start && !!end && start <= end,
+        refetchInterval: 60000,
     });
     const comparison = start === end
-        ? start === date() ? "较昨日" : "较前一日"
+        ? start === date(0, timezone) ? "较昨日" : "较前一日"
         : "较上期";
     return (
         <section className="panel">
             <header className="section-header">
                 <h2>{type === "node" ? "节点流量排行" : "用户流量排行"}<span className="rank-basis">{type === "node" ? "原始流量" : "计费流量"}</span></h2>
                 <Range
-                    {...{ days, setDays, start, setStart, end, setEnd }}
+                    {...{ days, setDays, start, setStart, end, setEnd, timezone }}
                     rank
                 />
             </header>
@@ -385,7 +390,7 @@ function Queue() {
     return (
         <section className="panel queue-panel">
             <header className="section-header">
-                <h2>队列概览</h2>
+                <div><h2>后台任务监控</h2><small className="muted">流量记账、订单和通知任务</small></div>
                 <Button
                     size="icon"
                     variant="ghost"
@@ -401,57 +406,41 @@ function Queue() {
             ) : q.isError ? (
                 <ErrorState message={errorMessage(q.error)} />
             ) : (
-                <div className="queue-grid">
-                    {[
-                        [
-                            "运行状态",
-                            s.status === true || s.status === "running"
-                                ? "运行中"
-                                : s.status === "paused" || s.pausedMasters > 0
-                                  ? "已暂停"
-                                  : "未运行",
-                            "",
-                        ],
-                        [
-                            "当前等待",
-                            `${Object.values(s.wait || {})[0] || 0} 秒`,
-                            "",
-                        ],
-                        [
-                            "近期任务",
-                            s.recentJobs,
-                            `过去 ${Number(s.periods?.recentJobs || 0) / 60} 小时`,
-                        ],
-                        ["每分钟处理", s.jobsPerMinute, "任务 / 分钟"],
-                        [
-                            "失败任务",
-                            s.failedJobs,
-                            `保留 ${Number(s.periods?.failedJobs || 0) / 60} 小时`,
-                        ],
-                        ["最大吞吐队列", s.queueWithMaxThroughput || "—", ""],
-                        ["最长运行队列", s.queueWithMaxRuntime || "—", ""],
-                        [
-                            "进程数",
-                            s.processes,
-                            `暂停的主进程 ${s.pausedMasters || 0}`,
-                        ],
-                    ].map(([label, value, hint]) => (
-                        <div key={String(label)}>
-                            <small>{label}</small>
-                            {label === "失败任务" ? (
-                                <button
-                                    className="text-link"
-                                    onClick={() => setFailed(true)}
-                                >
-                                    {value ?? 0}
-                                </button>
-                            ) : (
-                                <strong>{value ?? 0}</strong>
-                            )}
-                            <small>{hint}</small>
+                <>
+                    <div className="queue-grid">
+                        {[
+                            ["任务服务", ({ running: "运行中", partial: "部分暂停", paused: "已暂停", stopped: "未运行", no_workers: "无工作进程" } as Record<string, string>)[s.state] || "未知",
+                                `${s.activeProcesses ?? 0} 个工作进程${s.pausedProcesses ? ` · ${s.pausedProcesses} 个暂停` : ""}`, s.state === "running" ? "good" : s.state === "partial" ? "warn" : "bad"],
+                            ["定时任务", s.scheduleHealthy ? "正常" : "未正常运行", "负责订单检查、流量重置和统计", s.scheduleHealthy ? "good" : "bad"],
+                            ["排队任务", s.pendingJobs, s.delayedJobs ? `另有 ${s.delayedJobs} 个延迟任务` : "等待工作进程处理", Number(s.oldestPendingAge) >= 60 ? "warn" : "info"],
+                            ["处理中", s.reservedJobs, "已被工作进程领取的任务", "info"],
+                            ["排队任务时长", duration(s.oldestPendingAge), "各队列队首任务创建至今", Number(s.oldestPendingAge) >= 60 ? "warn" : "info"],
+                            ["失败任务", s.failedJobs, `保留 ${retention(s.periods?.failedJobs)} · 点击查看`, s.failedJobs > 0 ? "bad" : "info"],
+                            ["近期任务", s.recentJobs, `过去 ${retention(s.periods?.recentJobs)}`, "info"],
+                            ["每分钟处理", s.jobsPerMinute, "最近统计区间的平均处理量", "info"],
+                        ].map(([label, value, hint, tone]) => (
+                            <div key={String(label)} data-tone={String(tone)}>
+                                <small>{label}</small>
+                                {label === "失败任务" ? (
+                                    <button className="text-link" onClick={() => setFailed(true)}>{value ?? 0}</button>
+                                ) : <strong>{value ?? "—"}</strong>}
+                                <small>{hint}</small>
+                            </div>
+                        ))}
+                    </div>
+                    <details className="queue-details">
+                        <summary>查看各类任务</summary>
+                        <p>排队数量持续增加、任务长时间未处理或出现失败时，需要检查。任务时长包含重试前的时间。</p>
+                        <div className="queue-table-scroll">
+                            <table>
+                                <thead><tr><th>任务类别</th><th>排队</th><th>处理中</th><th>延迟</th><th>队首任务时长</th></tr></thead>
+                                <tbody>{(s.workload || []).map((row: Row) => <tr key={`${row.connection}:${row.name}`}>
+                                    <td title={row.name}>{queueName(row.name)}</td><td>{row.pending}</td><td>{row.reserved}</td><td>{row.delayed}</td><td>{row.pending ? duration(row.oldest_pending_age) : "—"}</td>
+                                </tr>)}</tbody>
+                            </table>
                         </div>
-                    ))}
-                </div>
+                    </details>
+                </>
             )}
             <Dialog
                 open={failed}
@@ -533,11 +522,12 @@ export default function Dashboard() {
         refetchInterval: 60000,
     });
     const s = q.data?.data || {};
+    const timezone = s.timezone || "Asia/Shanghai";
     const cards = [
         {
             label: "今日收入",
             value: money(s.todayIncome),
-            hint: "较昨日",
+            hint: s.dayIncomeGrowth === null ? "昨日无收入，暂无对比" : "较昨日全天",
             growth: s.dayIncomeGrowth,
             icon: ArrowDownToLine,
             tone: "green",
@@ -545,7 +535,7 @@ export default function Dashboard() {
         {
             label: "月收入",
             value: money(s.currentMonthIncome),
-            hint: "较上月",
+            hint: s.monthIncomeGrowth === null ? "上月无收入，暂无对比" : "较上月整月",
             growth: s.monthIncomeGrowth,
             icon: BarChart3,
             tone: "blue",
@@ -571,7 +561,7 @@ export default function Dashboard() {
         {
             label: "月新增用户",
             value: s.currentMonthNewUsers,
-            hint: "较上月",
+            hint: s.userGrowth === null ? "上月无新增，暂无对比" : "较上月整月",
             growth: s.userGrowth,
             icon: Users,
             tone: "blue",
@@ -586,14 +576,14 @@ export default function Dashboard() {
         {
             label: "月上传",
             value: bytes(s.monthTraffic?.upload),
-            hint: `今日 ${bytes(s.todayTraffic?.upload)}`,
+            hint: `今日 ${bytes(s.todayTraffic?.upload)} · 原始流量`,
             icon: Upload,
             tone: "green",
         },
         {
             label: "月下载",
             value: bytes(s.monthTraffic?.download),
-            hint: `今日 ${bytes(s.todayTraffic?.download)}`,
+            hint: `今日 ${bytes(s.todayTraffic?.download)} · 原始流量`,
             icon: Download,
             tone: "blue",
         },
@@ -656,10 +646,10 @@ export default function Dashboard() {
                     })}
                 </div>
             )}
-            <Income />
+            <Income key={timezone} timezone={timezone} />
             <div className="dashboard-ranks">
-                <TrafficRank type="node" />
-                <TrafficRank type="user" />
+                <TrafficRank type="node" timezone={timezone} />
+                <TrafficRank type="user" timezone={timezone} />
             </div>
             <Queue />
         </div>

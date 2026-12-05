@@ -24,85 +24,23 @@ class StatController extends Controller
     }
     public function getOverride(Request $request)
     {
-        // 获取在线节点数
-        $onlineNodes = Server::all()->filter(function ($server) {
-            return !!$server->is_online;
-        })->count();
-        // 获取在线设备数和在线用户数
-        $onlineDevices = User::where('t', '>=', time() - 600)
-            ->sum('online_count');
-        $onlineUsers = User::where('t', '>=', time() - 600)
-            ->count();
-
-        // 获取今日流量统计
-        $todayStart = strtotime('today');
-        $todayTraffic = StatServer::where('record_at', '>=', $todayStart)
-            ->where('record_at', '<', time())
-            ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
-            ->first();
-
-        // 获取本月流量统计
-        $monthStart = strtotime(date('Y-m-1'));
-        $monthTraffic = StatServer::where('record_at', '>=', $monthStart)
-            ->where('record_at', '<', time())
-            ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
-            ->first();
-
-        // 获取总流量统计
-        $totalTraffic = StatServer::selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
-            ->first();
-
-        return [
-            'data' => [
-                'month_income' => Order::where('created_at', '>=', strtotime(date('Y-m-1')))
-                    ->where('created_at', '<', time())
-                    ->whereNotIn('status', [0, 2])
-                    ->sum('total_amount'),
-                'month_register_total' => User::where('created_at', '>=', strtotime(date('Y-m-1')))
-                    ->where('created_at', '<', time())
-                    ->count(),
-                'ticket_pending_total' => Ticket::where('status', 0)
-                    ->count(),
-                'commission_pending_total' => Order::where('commission_status', 0)
-                    ->where('invite_user_id', '!=', NULL)
-                    ->whereNotIn('status', [0, 2])
-                    ->where('commission_balance', '>', 0)
-                    ->count(),
-                'day_income' => Order::where('created_at', '>=', strtotime(date('Y-m-d')))
-                    ->where('created_at', '<', time())
-                    ->whereNotIn('status', [0, 2])
-                    ->sum('total_amount'),
-                'last_month_income' => Order::where('created_at', '>=', strtotime('-1 month', strtotime(date('Y-m-1'))))
-                    ->where('created_at', '<', strtotime(date('Y-m-1')))
-                    ->whereNotIn('status', [0, 2])
-                    ->sum('total_amount'),
-                'commission_month_payout' => CommissionLog::where('created_at', '>=', strtotime(date('Y-m-1')))
-                    ->where('created_at', '<', time())
-                    ->sum('get_amount'),
-                'commission_last_month_payout' => CommissionLog::where('created_at', '>=', strtotime('-1 month', strtotime(date('Y-m-1'))))
-                    ->where('created_at', '<', strtotime(date('Y-m-1')))
-                    ->sum('get_amount'),
-                // 新增统计数据
-                'online_nodes' => $onlineNodes,
-                'online_devices' => $onlineDevices,
-                'online_users' => $onlineUsers,
-                'today_traffic' => [
-                    'upload' => $todayTraffic->upload ?? 0,
-                    'download' => $todayTraffic->download ?? 0,
-                    'total' => $todayTraffic->total ?? 0
-                ],
-                'month_traffic' => [
-                    'upload' => $monthTraffic->upload ?? 0,
-                    'download' => $monthTraffic->download ?? 0,
-                    'total' => $monthTraffic->total ?? 0
-                ],
-                'total_traffic' => [
-                    'upload' => $totalTraffic->upload ?? 0,
-                    'download' => $totalTraffic->download ?? 0,
-                    'total' => $totalTraffic->total ?? 0
-                ]
-            ]
-        ];
+        $stats = $this->getStats()['data'];
+        return ['data' => [
+            'month_income' => $stats['currentMonthIncome'],
+            'month_register_total' => $stats['currentMonthNewUsers'],
+            'ticket_pending_total' => $stats['ticketPendingTotal'],
+            'commission_pending_total' => $stats['commissionPendingTotal'],
+            'day_income' => $stats['todayIncome'],
+            'last_month_income' => $stats['lastMonthIncome'],
+            'commission_month_payout' => $stats['currentMonthCommissionPayout'],
+            'commission_last_month_payout' => $stats['lastMonthCommissionPayout'],
+            'online_nodes' => $stats['onlineNodes'],
+            'online_devices' => $stats['onlineDevices'],
+            'online_users' => $stats['onlineUsers'],
+            'today_traffic' => $stats['todayTraffic'],
+            'month_traffic' => $stats['monthTraffic'],
+            'total_traffic' => $stats['totalTraffic'],
+        ]];
     }
 
     /**
@@ -119,26 +57,20 @@ class StatController extends Controller
             'type' => 'nullable|in:paid_total,paid_count,commission_total,commission_count',
         ]);
 
-        $query = Stat::where('record_type', 'd');
-
-        // Apply date filters
-        if ($request->input('start_date')) {
-            $query->where('record_at', '>=', strtotime($request->input('start_date')));
-        }
-        if ($request->input('end_date')) {
-            $query->where('record_at', '<=', strtotime($request->input('end_date') . ' 23:59:59'));
-        }
-
-        $statistics = $query->orderBy('record_at', 'DESC')
-            ->get();
+        $startAt = $request->filled('start_date') ? strtotime($request->input('start_date'))
+            : (int) (Stat::where('record_type', 'd')->min('record_at') ?: strtotime('-29 days', strtotime('today')));
+        $endAt = $request->filled('end_date') ? strtotime('+1 day', strtotime($request->input('end_date')))
+            : strtotime('tomorrow');
+        abort_if($endAt <= $startAt, 422, '结束日期不能早于开始日期');
+        $statistics = collect($this->service->getDailyFinance($startAt, $endAt))->sortByDesc('record_at');
 
         $summary = [
             'paid_total' => 0,
             'paid_count' => 0,
             'commission_total' => 0,
             'commission_count' => 0,
-            'start_date' => $request->input('start_date', date('Y-m-d', $statistics->last()?->record_at)),
-            'end_date' => $request->input('end_date', date('Y-m-d', $statistics->first()?->record_at)),
+            'start_date' => $request->input('start_date', date('Y-m-d', $startAt)),
+            'end_date' => $request->input('end_date', date('Y-m-d', $endAt - 1)),
             'avg_paid_amount' => 0,
             'avg_commission_amount' => 0
         ];
@@ -493,68 +425,44 @@ class StatController extends Controller
 
         // 获取在线节点数
         $onlineNodes = Server::all()->filter(function ($server) {
-            return !!$server->is_online;
+            return $server->enabled && $server->is_online;
         })->count();
 
-        // 获取在线设备数和在线用户数
-        $onlineDevices = User::where('t', '>=', time() - 600)
-            ->sum('online_count');
-        $onlineUsers = User::where('t', '>=', time() - 600)
-            ->count();
+        $devices = app(\App\Services\DeviceStateService::class)->getUsersDevices(
+            User::where('online_count', '>', 0)->pluck('id')->all()
+        );
+        $onlineDevices = array_sum(array_map('count', $devices));
+        $onlineUsers = count($devices);
 
         // 获取今日流量统计
-        $todayTraffic = StatServer::where('record_at', '>=', $todayStart)
-            ->where('record_at', '<', time())
+        $todayTraffic = StatServer::where('record_type', 'd')->where('record_at', '>=', $todayStart)
+            ->where('record_at', '<', strtotime('tomorrow'))
             ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
             ->first();
 
         // 获取本月流量统计
-        $monthTraffic = StatServer::where('record_at', '>=', $currentMonthStart)
-            ->where('record_at', '<', time())
+        $monthTraffic = StatServer::where('record_type', 'd')->where('record_at', '>=', $currentMonthStart)
+            ->where('record_at', '<', strtotime('tomorrow'))
             ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
             ->first();
 
         // 获取总流量统计
-        $totalTraffic = StatServer::selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
+        $totalTraffic = StatServer::where('record_type', 'd')->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
             ->first();
 
-        // Today's income
-        $todayIncome = Order::where('created_at', '>=', $todayStart)
-            ->where('created_at', '<', time())
-            ->whereNotIn('status', [0, 2])
-            ->sum('total_amount');
-
-        // Yesterday's income for day growth calculation
-        $yesterdayIncome = Order::where('created_at', '>=', $yesterdayStart)
-            ->where('created_at', '<', $todayStart)
-            ->whereNotIn('status', [0, 2])
-            ->sum('total_amount');
-
-        // Current month income
-        $currentMonthIncome = Order::where('created_at', '>=', $currentMonthStart)
-            ->where('created_at', '<', time())
-            ->whereNotIn('status', [0, 2])
-            ->sum('total_amount');
-
-        // Last month income
-        $lastMonthIncome = Order::where('created_at', '>=', $lastMonthStart)
-            ->where('created_at', '<', $currentMonthStart)
-            ->whereNotIn('status', [0, 2])
-            ->sum('total_amount');
-
-        // Last month commission payout
-        $lastMonthCommissionPayout = CommissionLog::where('created_at', '>=', $lastMonthStart)
-            ->where('created_at', '<', $currentMonthStart)
-            ->sum('get_amount');
-
-        // Current month commission payout
-        $currentMonthCommissionPayout = CommissionLog::where('created_at', '>=', $currentMonthStart)
-            ->where('created_at', '<', time())
-            ->sum('get_amount');
+        $finance = collect($this->service->getDailyFinance($twoMonthsAgoStart, time() + 1));
+        $sum = fn (string $column, int $start, int $end) => $finance
+            ->where('record_at', '>=', $start)->where('record_at', '<', $end)->sum($column);
+        $todayIncome = $sum('paid_total', $todayStart, time() + 1);
+        $yesterdayIncome = $sum('paid_total', $yesterdayStart, $todayStart);
+        $currentMonthIncome = $sum('paid_total', $currentMonthStart, time() + 1);
+        $lastMonthIncome = $sum('paid_total', $lastMonthStart, $currentMonthStart);
+        $lastMonthCommissionPayout = $sum('commission_total', $lastMonthStart, $currentMonthStart);
+        $currentMonthCommissionPayout = $sum('commission_total', $currentMonthStart, time() + 1);
 
         // Current month new users
         $currentMonthNewUsers = User::where('created_at', '>=', $currentMonthStart)
-            ->where('created_at', '<', time())
+            ->where('created_at', '<', time() + 1)
             ->count();
 
         // Total users
@@ -570,28 +478,22 @@ class StatController extends Controller
             ->whereRaw('COALESCE(u, 0) + COALESCE(d, 0) < transfer_enable')
             ->count();
 
-        // Previous month income for growth calculation
-        $twoMonthsAgoIncome = Order::where('created_at', '>=', $twoMonthsAgoStart)
-            ->where('created_at', '<', $lastMonthStart)
-            ->whereNotIn('status', [0, 2])
-            ->sum('total_amount');
-
-        // Previous month commission for growth calculation
-        $twoMonthsAgoCommission = CommissionLog::where('created_at', '>=', $twoMonthsAgoStart)
-            ->where('created_at', '<', $lastMonthStart)
-            ->sum('get_amount');
+        $twoMonthsAgoIncome = $sum('paid_total', $twoMonthsAgoStart, $lastMonthStart);
+        $twoMonthsAgoCommission = $sum('commission_total', $twoMonthsAgoStart, $lastMonthStart);
 
         // Previous month users for growth calculation
         $lastMonthNewUsers = User::where('created_at', '>=', $lastMonthStart)
             ->where('created_at', '<', $currentMonthStart)
             ->count();
 
-        // Calculate growth rates
-        $monthIncomeGrowth = $lastMonthIncome > 0 ? round(($currentMonthIncome - $lastMonthIncome) / $lastMonthIncome * 100, 1) : 0;
-        $lastMonthIncomeGrowth = $twoMonthsAgoIncome > 0 ? round(($lastMonthIncome - $twoMonthsAgoIncome) / $twoMonthsAgoIncome * 100, 1) : 0;
-        $commissionGrowth = $twoMonthsAgoCommission > 0 ? round(($lastMonthCommissionPayout - $twoMonthsAgoCommission) / $twoMonthsAgoCommission * 100, 1) : 0;
-        $userGrowth = $lastMonthNewUsers > 0 ? round(($currentMonthNewUsers - $lastMonthNewUsers) / $lastMonthNewUsers * 100, 1) : 0;
-        $dayIncomeGrowth = $yesterdayIncome > 0 ? round(($todayIncome - $yesterdayIncome) / $yesterdayIncome * 100, 1) : 0;
+        // A positive value over a zero baseline has no finite growth percentage.
+        $growth = fn ($current, $previous) => $previous > 0
+            ? round(($current - $previous) / $previous * 100, 1) : ($current > 0 ? null : 0);
+        $monthIncomeGrowth = $growth($currentMonthIncome, $lastMonthIncome);
+        $lastMonthIncomeGrowth = $growth($lastMonthIncome, $twoMonthsAgoIncome);
+        $commissionGrowth = $growth($lastMonthCommissionPayout, $twoMonthsAgoCommission);
+        $userGrowth = $growth($currentMonthNewUsers, $lastMonthNewUsers);
+        $dayIncomeGrowth = $growth($todayIncome, $yesterdayIncome);
 
         // 获取待处理工单和佣金数据
         $ticketPendingTotal = Ticket::where('status', 0)->count();
@@ -603,6 +505,7 @@ class StatController extends Controller
 
         return [
             'data' => [
+                'timezone' => config('app.timezone'),
                 // 收入相关
                 'todayIncome' => $todayIncome,
                 'dayIncomeGrowth' => $dayIncomeGrowth,
@@ -661,21 +564,26 @@ class StatController extends Controller
     {
         $request->validate([
             'type' => 'required|in:node,user',
+            'start_date' => 'nullable|required_with:end_date|date_format:Y-m-d',
+            'end_date' => 'nullable|required_with:start_date|date_format:Y-m-d|after_or_equal:start_date',
             'start_time' => 'nullable|integer|min:1000000000|max:9999999999',
             'end_time' => 'nullable|integer|min:1000000000|max:9999999999'
         ]);
 
         $type = $request->input('type');
-        $startDate = $request->input('start_time', strtotime('-7 days'));
-        $endDate = $request->input('end_time', time());
+        $startDate = $request->filled('start_date') ? strtotime($request->input('start_date'))
+            : $request->integer('start_time', strtotime('-6 days', strtotime('today')));
+        $endDate = $request->filled('end_date') ? strtotime('+1 day', strtotime($request->input('end_date')))
+            : $request->integer('end_time', strtotime('tomorrow'));
+        abort_if($endDate <= $startDate, 422, '结束时间必须晚于开始时间');
         $previousStartDate = $startDate - ($endDate - $startDate);
         $previousEndDate = $startDate;
 
         if ($type === 'node') {
             // Get node traffic data
             $currentData = StatServer::selectRaw('server_id as id, SUM(u + d) as value')
-                ->where('record_at', '>=', $startDate)
-                ->where('record_at', '<=', $endDate)
+                ->where('record_type', 'd')->where('record_at', '>=', $startDate)
+                ->where('record_at', '<', $endDate)
                 ->groupBy('server_id')
                 ->orderBy('value', 'DESC')
                 ->limit(10)
@@ -683,7 +591,7 @@ class StatController extends Controller
 
             // Get previous period data for comparison
             $previousData = StatServer::selectRaw('server_id as id, SUM(u + d) as value')
-                ->where('record_at', '>=', $previousStartDate)
+                ->where('record_type', 'd')->where('record_at', '>=', $previousStartDate)
                 ->where('record_at', '<', $previousEndDate)
                 ->whereIn('server_id', $currentData->pluck('id'))
                 ->groupBy('server_id')
@@ -693,8 +601,8 @@ class StatController extends Controller
         } else {
             // Get user traffic data
             $currentData = StatUser::selectRaw('user_id as id, SUM(u + d) as value')
-                ->where('record_at', '>=', $startDate)
-                ->where('record_at', '<=', $endDate)
+                ->where('record_type', 'd')->where('record_at', '>=', $startDate)
+                ->where('record_at', '<', $endDate)
                 ->groupBy('user_id')
                 ->orderBy('value', 'DESC')
                 ->limit(10)
@@ -702,7 +610,7 @@ class StatController extends Controller
 
             // Get previous period data for comparison
             $previousData = StatUser::selectRaw('user_id as id, SUM(u + d) as value')
-                ->where('record_at', '>=', $previousStartDate)
+                ->where('record_type', 'd')->where('record_at', '>=', $previousStartDate)
                 ->where('record_at', '<', $previousEndDate)
                 ->whereIn('user_id', $currentData->pluck('id'))
                 ->groupBy('user_id')

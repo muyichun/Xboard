@@ -86,6 +86,45 @@ class StatisticalService
     }
 
     /**
+     * Keep archived financial reports; fill unarchived days from payment records.
+     * Values remain integer cents. Reading a dashboard never rewrites historical reports.
+     */
+    public function getDailyFinance(int $startAt, int $endAt): array
+    {
+        $today = strtotime('today');
+        $dataEndAt = min($endAt, time() + 1);
+        $days = [];
+        for ($day = $startAt; $day < $endAt; $day = strtotime('+1 day', $day)) {
+            $days[$day] = ['record_at' => $day, 'paid_total' => 0, 'paid_count' => 0,
+                'commission_total' => 0, 'commission_count' => 0, 'archived' => false];
+        }
+        foreach (Stat::where('record_type', 'd')->where('record_at', '>=', $startAt)
+            ->where('record_at', '<', min($endAt, $today))->orderBy('id')->get() as $report) {
+            $day = (int) $report->record_at;
+            $days[$day] = ['record_at' => $day, 'archived' => true];
+            foreach (['paid_total', 'paid_count', 'commission_total', 'commission_count'] as $key) {
+                $days[$day][$key] = (int) $report->$key;
+            }
+        }
+        foreach (Order::where('paid_at', '>=', $startAt)->where('paid_at', '<', $dataEndAt)
+            ->whereNotIn('status', [Order::STATUS_PENDING, Order::STATUS_CANCELLED])
+            ->select(['paid_at', 'total_amount'])->cursor() as $order) {
+            $day = strtotime(date('Y-m-d', $order->paid_at));
+            if ($days[$day]['archived']) continue;
+            $days[$day]['paid_total'] += (int) $order->total_amount;
+            $days[$day]['paid_count']++;
+        }
+        foreach (CommissionLog::where('created_at', '>=', $startAt)->where('created_at', '<', $dataEndAt)
+            ->select(['created_at', 'get_amount'])->cursor() as $commission) {
+            $day = strtotime(date('Y-m-d', $commission->created_at));
+            if ($days[$day]['archived']) continue;
+            $days[$day]['commission_total'] += (int) $commission->get_amount;
+            $days[$day]['commission_count']++;
+        }
+        return array_values($days);
+    }
+
+    /**
      * 往服务器报表缓存正追加流量使用数据
      */
     public function statServer($serverId, $serverType, $u, $d)
@@ -263,18 +302,18 @@ class StatisticalService
 
     public static function getServerRank(...$times)
     {
-        $startAt = 0;
-        $endAt = Carbon::tomorrow()->endOfDay()->timestamp;
+        $startAt = Carbon::today()->timestamp;
+        $endAt = Carbon::tomorrow()->timestamp;
 
         if (count($times) == 1) {
             switch ($times[0]) {
                 case 'today':
                     $startAt = Carbon::today()->startOfDay()->timestamp;
-                    $endAt = Carbon::today()->endOfDay()->timestamp;
+                    $endAt = Carbon::tomorrow()->timestamp;
                     break;
                 case 'yesterday':
                     $startAt = Carbon::yesterday()->startOfDay()->timestamp;
-                    $endAt = Carbon::yesterday()->endOfDay()->timestamp;
+                    $endAt = Carbon::today()->timestamp;
                     break;
                 case 'last_week':
                     $startAt = Carbon::now()->subWeek()->startOfWeek()->timestamp;
@@ -286,16 +325,11 @@ class StatisticalService
             $endAt = $times[1];
         }
 
-        $statistics = Server::whereHas(
-            'stats',
-            function ($query) use ($startAt, $endAt) {
-                $query->where('record_at', '>=', $startAt)
-                    ->where('record_at', '<', $endAt)
-                    ->where('record_type', 'd');
-            }
-        )
-            ->withSum('stats as u', 'u') // 预加载 u 的总和
-            ->withSum('stats as d', 'd') // 预加载 d 的总和
+        $period = static fn ($query) => $query->where('record_at', '>=', $startAt)
+            ->where('record_at', '<', $endAt)->where('record_type', 'd');
+        $statistics = Server::whereHas('stats', $period)
+            ->withSum(['stats as u' => $period], 'u')
+            ->withSum(['stats as d' => $period], 'd')
             ->get()
             ->map(function ($item) {
                 return [

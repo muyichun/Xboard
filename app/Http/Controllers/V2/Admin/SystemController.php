@@ -59,7 +59,11 @@ class SystemController extends Controller
         })->filter(fn ($snapshot) => $snapshot && is_numeric($snapshot->throughput)
             && (float) $snapshot->throughput > 0);
 
-        $data = [
+        $monitor = app(\App\Services\QueueMonitorService::class)->snapshot($metrics,
+            app(SupervisorRepository::class)->all(), app(MasterSupervisorRepository::class)->all());
+        $data = array_merge($monitor, [
+            'scheduleHealthy' => $this->getScheduleStatus(),
+            'scheduleLastRun' => Cache::get(CacheKey::get('SCHEDULE_LAST_CHECK_AT', null)),
             'failedJobs' => app(JobRepository::class)->countRecentlyFailed(),
             'jobsPerMinute' => app(MetricsRepository::class)->jobsProcessedPerMinute(),
             'pausedMasters' => $this->totalPausedMasters(),
@@ -74,7 +78,7 @@ class SystemController extends Controller
             'recentJobs' => app(JobRepository::class)->countRecent(),
             'status' => $this->getHorizonStatus(),
             'wait' => collect(app(WaitTimeCalculator::class)->calculate())->take(1),
-        ];
+        ]);
         return $this->success($data);
     }
 

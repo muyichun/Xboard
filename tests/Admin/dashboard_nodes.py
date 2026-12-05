@@ -1,5 +1,7 @@
 """Dashboard parity and direct node actions on the isolated tests/Admin fixture."""
 import asyncio
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import ipaddress
 import os
 import re
@@ -64,7 +66,12 @@ async def main():
         await expect(old.get_by_text('增长排行节点', exact=True)).to_be_visible()
         await expect(old.get_by_text('rank-up@admin-test.invalid', exact=True)).to_be_visible()
         for kind in ['node', 'user']:
-            assert captures['next'][kind] == captures['legacy'][kind], kind
+            next_params, next_data = captures['next'][kind]
+            legacy_params, legacy_data = captures['legacy'][kind]
+            legacy_start = datetime.fromtimestamp(int(legacy_params['start_time'][0]), ZoneInfo('Asia/Shanghai'))
+            assert next_params['start_date'] == [legacy_start.strftime('%Y-%m-%d')], kind
+            assert next_params['end_date'] == next_params['start_date'], kind
+            assert next_data == legacy_data, kind
         await old.close()
         for theme in ['light']:
             await p.locator('.dashboard-ranks').screenshot(path=output / f'rank-{theme}.png')

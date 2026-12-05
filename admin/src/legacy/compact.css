@@ -479,3 +479,17 @@
 .machine-summary [data-tone="nodes"] { --metric-color: #c084fc; }
 .machine-summary [data-tone] { border-color: color-mix(in srgb, var(--metric-color) 35%, var(--border)); background: color-mix(in srgb, var(--metric-color) 5%, var(--surface)); }
 .machine-summary [data-tone] strong { color: var(--metric-color); }
+
+/* Compact, actionable background task health. */
+.queue-grid [data-tone="good"] strong { color: #34d399; }
+.queue-grid [data-tone="bad"] strong, .queue-grid [data-tone="bad"] button { color: #f87171; }
+.queue-grid [data-tone="warn"] strong { color: #fbbf24; }
+.queue-grid [data-tone="info"] strong, .queue-grid [data-tone="info"] button { color: #60a5fa; }
+.queue-details { margin: 0 12px 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+.queue-details summary { cursor: pointer; font-size: 12px; }
+.queue-details p { color: var(--muted); font-size: 11px; margin: 8px 0; }
+.queue-table-scroll { overflow-x: auto; }
+.queue-details table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.queue-details th, .queue-details td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.queue-details th:first-child, .queue-details td:first-child { text-align: left; }
+.queue-details th { color: var(--muted); font-weight: 500; }
