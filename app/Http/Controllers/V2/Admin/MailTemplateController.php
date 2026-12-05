@@ -137,32 +137,33 @@ class MailTemplateController extends Controller
     {
         $appName = admin_setting('app_name', 'XBoard');
         $appUrl = admin_setting('app_url', 'https://example.com');
+        $navUrl = admin_setting('nav_url', 'https://go.myjxcloud.com');
 
         return match ($name) {
             'verify' => [
                 'name' => $appName,
                 'code' => '123456',
-                'url' => $appUrl,
+                'nav_url' => $navUrl,
             ],
             'notify' => [
                 'name' => $appName,
                 'content' => '这是一封测试通知邮件。',
-                'url' => $appUrl,
+                'nav_url' => $navUrl,
             ],
             'remindExpire' => [
                 'name' => $appName,
-                'url' => $appUrl,
+                'nav_url' => $navUrl,
             ],
             'remindTraffic' => [
                 'name' => $appName,
-                'url' => $appUrl,
+                'nav_url' => $navUrl,
             ],
             'mailLogin' => [
                 'name' => $appName,
                 'link' => $appUrl . '/login?token=test-token',
-                'url' => $appUrl,
+                'nav_url' => $navUrl,
             ],
-            default => ['name' => $appName, 'url' => $appUrl],
+            default => ['name' => $appName, 'nav_url' => $navUrl],
         };
     }
 
@@ -242,7 +243,7 @@ class MailTemplateController extends Controller
                     <table width="100%" border="0" cellspacing="0" cellpadding="0">
                         <tbody>
                         <tr>
-                            <td style="padding:20px 40px;font-size:12px;color:#999;line-height:20px;background:#f7f7f7"><a href="{{url}}" style="font-size:14px;color:#929292">返回{{name}}</a></td>
+                            <td style="padding:20px 40px;font-size:12px;color:#999;line-height:20px;background:#f7f7f7"><a href="{{nav_url}}" style="font-size:14px;color:#929292">返回{{name}}</a></td>
                         </tr>
                         </tbody>
                     </table>

@@ -2,7 +2,7 @@
 
 适用于已申请支付宝 Vibe Pay「基础收款能力 → AI 网页应用收款」的 Xboard 实例。插件代码为 `alipay_vibe`，支付接口为 `AlipayVibe`。
 
-参考 AlipayF2F 的插件注册与支付接口结构，使用 `alipay.trade.page.pay` / `FAST_INSTANT_TRADE_PAY` 生成签名后的支付宝收银台地址，返回 Xboard 已有的跳转支付类型 `type=1`。用户在官方收银台扫码付款。此接口不返回当面付的 `qr_code`，不调用 `alipay.trade.precreate`，也不需要增加前端页面。
+参考 AlipayF2F 的插件注册与支付接口结构，使用 `alipay.trade.page.pay` / `FAST_INSTANT_TRADE_PAY` 生成签名后的内嵌二维码地址（`qr_pay_mode=4`、宽度 300），返回扫码类型 `type=0`。Xboard 主题在现有扫码弹窗中嵌入支付宝二维码，不跳转页面，继续轮询订单状态。普通 F2F 地址仍由原二维码组件绘制。此接口不返回当面付的 `qr_code`，不调用 `alipay.trade.precreate`。其他客户端仍可将此签名地址绘制为二维码。
 
 ## 接入方式
 
@@ -24,7 +24,7 @@
 
 当前支持应用自营、公钥模式，不含证书模式、服务商代调用或自动退款。应用、收款账号和密钥应配套填写；正式环境须已完成产品签约且获得相应接口权限。密钥只填入后台支付渠道配置，不写入代码或 Git。
 
-`PaymentService` 自动生成回调地址：`https://面板域名/api/v1/guest/payment/notify/AlipayVibe/渠道UUID`。支持现有的通知域名配置；回调必须可由支付宝访问且不发生重定向。同步跳转返回 Xboard 订单页，入账依赖验签成功的异步通知，不信任浏览器返回的支付结果。
+`PaymentService` 自动生成回调地址：`https://面板域名/api/v1/guest/payment/notify/AlipayVibe/渠道UUID`。支持现有的通知域名配置；回调必须可由支付宝访问且不发生重定向。内嵌模式不传同步跳转地址，入账依赖验签成功的异步通知，不信任浏览器返回的支付结果。
 
 回调校验 RSA2 签名、APPID、收款 UID、订单号、支付渠道和总金额（含支付手续费），仅接受 `TRADE_SUCCESS` / `TRADE_FINISHED`。有效结果交给现有 `PaymentController` / `OrderService`，沿用其重复通知处理机制。支付宝订单到期时间设置为 Xboard 订单创建后两小时，重复结算不延长有效期；最后一分钟不再生成付款链接。
 
@@ -47,9 +47,13 @@ php artisan alipay-vibe:query 订单号 --sync
 php tests/Standalone/alipay-vibe.php
 ```
 
+用户主题的 Vue 源码不在本仓库中；针对现有 `umi.js` 的最小修改记录在 `tools/patch-theme-payment.py`，重复执行不会重复打补丁，上游结构变化会停止并要求人工审查。内嵌地址只接受支付宝正式/沙箱网关的指定二维码模式；iframe 禁止顶层导航和弹出新窗口。
+
+浏览器回归：`bash tests/Regression/run-navigation-browser.sh`（需先构建后台产物，并准备 Python Playwright 与 Chromium）。此测试使用独立 SQLite/Redis、模拟支付宝页面，覆盖配置保存、桌面/手机弹窗、关闭重开、支付完成轮询和 F2F 二维码兼容。
+
 测试使用内存 SQLite、运行时生成的临时 RSA 密钥及模拟 HTTP 响应，覆盖出站签名、密钥格式、环境切换、回调篡改、金额/商户/渠道校验与查单验签，不代表支付宝真实沙箱联调完成。
 
-上线前使用沙箱 APPID、密钥及沙箱买家验证：发起付款 → 官方收银台 → 异步通知 → Xboard 开通；再验证重复通知、含手续费金额和漏通知查单。审批通过后切换正式环境及配套凭证，进行实际小额交易验收。代码开发不自动创建真实收款渠道或部署生产环境。
+上线前使用沙箱 APPID、密钥及沙箱买家验证：发起付款 → 站内二维码弹窗 → 异步通知 → Xboard 开通；再验证重复通知、含手续费金额和漏通知查单。审批通过后切换正式环境及配套凭证，进行实际小额交易验收。代码开发不自动创建真实收款渠道或部署生产环境。
 
 ## 官方资料
 

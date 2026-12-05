@@ -894,7 +894,7 @@
   }
 
   function legacyBundleUrl () {
-    return (window.__XB_AUTH_ASSET_BASE__ || '/theme/Xboard/assets') + '/umi.js'
+    return (window.__XB_AUTH_ASSET_BASE__ || '/theme/Xboard/assets') + '/umi.js?v=payment-qr-1'
   }
 
   function preloadLegacyBundle () {

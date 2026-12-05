@@ -87,15 +87,17 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         }
 
         return [
-            'type' => 1,
+            'type' => 0,
             'data' => $gateway->pagePay([
                 'out_trade_no' => $order['trade_no'],
                 'total_amount' => AlipayWeb::formatAmount($order['total_amount']),
                 'subject' => $subject,
                 'product_code' => 'FAST_INSTANT_TRADE_PAY',
+                'qr_pay_mode' => '4',
+                'qrcode_width' => 300,
                 'time_expire' => (new \DateTimeImmutable('@' . $expiresAt))
                     ->setTimezone(new \DateTimeZone('Asia/Shanghai'))->format('Y-m-d H:i:s')
-            ], $order['notify_url'], $order['return_url'])
+            ], $order['notify_url'])
         ];
     }
 

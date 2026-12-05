@@ -17,27 +17,27 @@ class MailTemplate extends Model
         'verify' => [
             'label' => '邮箱验证码',
             'required_vars' => ['code'],
-            'optional_vars' => ['name', 'url'],
+            'optional_vars' => ['name', 'nav_url'],
         ],
         'notify' => [
             'label' => '站点通知',
             'required_vars' => ['content'],
-            'optional_vars' => ['name', 'url'],
+            'optional_vars' => ['name', 'nav_url'],
         ],
         'remindExpire' => [
             'label' => '到期提醒',
             'required_vars' => [],
-            'optional_vars' => ['name', 'url'],
+            'optional_vars' => ['name', 'nav_url'],
         ],
         'remindTraffic' => [
             'label' => '流量提醒',
             'required_vars' => [],
-            'optional_vars' => ['name', 'url'],
+            'optional_vars' => ['name', 'nav_url'],
         ],
         'mailLogin' => [
             'label' => '邮件登录',
             'required_vars' => ['link'],
-            'optional_vars' => ['name', 'url'],
+            'optional_vars' => ['name', 'nav_url'],
         ],
     ];
 

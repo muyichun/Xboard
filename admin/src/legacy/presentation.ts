@@ -77,7 +77,7 @@ export const settingsNavigation = [
     ["subscribe_template", "/subscribe-template", "订阅模板", "编辑各客户端的订阅配置模板。"],
 ] as const;
 const settingsOrder: Record<string, string[]> = {
-    site: ["app_name", "app_description", "app_url", "force_https", "logo", "subscribe_url", "try_out_plan_id", "try_out_hour", "tos_url", "currency", "currency_symbol", "ticket_must_wait_reply", "stop_register"],
+    site: ["app_name", "app_description", "app_url", "nav_url", "force_https", "logo", "subscribe_url", "try_out_plan_id", "try_out_hour", "tos_url", "currency", "currency_symbol", "ticket_must_wait_reply", "stop_register"],
     safe: ["secure_path", "email_verify", "email_whitelist_enable", "email_whitelist_suffix", "email_gmail_limit_enable", "register_limit_by_ip_enable", "register_limit_count", "register_limit_expire", "password_limit_enable", "password_limit_count", "password_limit_expire", "captcha_enable", "captcha_type"],
     subscribe: ["traffic_billing_factor", "plan_change_enable", "reset_traffic_method", "surplus_enable", "new_order_event_id", "renew_order_event_id", "change_order_event_id", "show_info_to_server_enable", "show_protocol_to_server_enable", "default_remind_expire", "default_remind_traffic", "subscribe_path"],
     server: ["server_token", "server_pull_interval", "server_push_interval", "device_limit_mode", "server_ws_enable", "server_ws_url"],
@@ -86,7 +86,8 @@ const settingsOrder: Record<string, string[]> = {
 };
 const settingHints: Record<string, string> = {
     app_name: "显示在站点标题及需要站点名称的位置。",
-    app_url: "站点的完整访问地址，用于邮件中的站点链接。",
+    app_url: "站点的完整访问地址，用于登录等业务链接。",
+    nav_url: "邮件中的导航地址，模板变量为 {{nav_url}}。",
     logo: "填写站点标志图片的 URL。",
     force_https: "站点尚未使用 HTTPS，且 CDN 或反代未强制 HTTPS 时可开启。",
     subscribe_url: "多个订阅地址用逗号分隔；留空使用站点网址。",

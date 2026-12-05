@@ -139,7 +139,7 @@ $order = [
     'return_url' => 'https://panel.example/#/order/test_order_001'
 ];
 $pay = $plugin->pay($order);
-check($pay['type'] === 1 && parse_url($pay['data'], PHP_URL_HOST) === 'openapi-sandbox.dl.alipaydev.com', 'Wrong payment mode/gateway');
+check($pay['type'] === 0 && parse_url($pay['data'], PHP_URL_HOST) === 'openapi-sandbox.dl.alipaydev.com', 'Wrong payment mode/gateway');
 parse_str(parse_url($pay['data'], PHP_URL_QUERY), $params);
 $signature = $params['sign'];
 unset($params['sign']);
@@ -148,7 +148,8 @@ $business = json_decode($params['biz_content'], true);
 check($params['method'] === 'alipay.trade.page.pay' && $business['product_code'] === 'FAST_INSTANT_TRADE_PAY', 'Wrong Alipay API');
 check($business['total_amount'] === '10.25' && $business['subject'] === $config['product_name'], 'Wrong amount/subject');
 check(strtotime($business['time_expire'] . ' Asia/Shanghai') === Order::first()->created_at + 7200, 'Payment expiry differs from Xboard order');
-check($params['return_url'] === $order['return_url'] && $params['notify_url'] === $order['notify_url'], 'URLs corrupted');
+check(!isset($params['return_url']) && $params['notify_url'] === $order['notify_url'], 'Embedded QR must not redirect; notify URL preserved');
+check($business['qr_pay_mode'] === '4' && $business['qrcode_width'] === 300, 'Embedded QR mode/width missing');
 check(abs(strtotime($params['timestamp'] . ' Asia/Shanghai') - time()) < 10, 'Wrong signing timezone');
 check(!str_contains($pay['data'], 'PRIVATE KEY'), 'Private key leaked');
 

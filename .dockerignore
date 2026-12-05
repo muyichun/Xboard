@@ -76,3 +76,5 @@ storage/laravels-timer-process.pid
 /.pnpm-store
 
 **/__pycache__
+
+/output/playwright

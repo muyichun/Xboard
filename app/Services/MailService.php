@@ -253,6 +253,11 @@ class MailService
         $templateName = $params['template_name'];
 
         $templateValue = $params['template_value'] ?? [];
+        // Resolve at send time, including queued emails created before this release.
+        $navUrl = admin_setting('nav_url', 'https://go.myjxcloud.com');
+        $templateValue['nav_url'] = $navUrl;
+        $templateValue['url'] = $navUrl; // Compatibility for older queued/custom templates.
+        $templateValue['vars'] = array_merge($templateValue['vars'] ?? [], ['nav_url' => $navUrl]);
         $vars = is_array($templateValue) ? ($templateValue['vars'] ?? []) : [];
         $contentMode = is_array($templateValue) ? ($templateValue['content_mode'] ?? null) : null;
 

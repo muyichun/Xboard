@@ -43,3 +43,6 @@ Homestead.yaml
 
 # Python browser-test imports produce local bytecode caches.
 __pycache__/
+
+# Local browser acceptance screenshots.
+/output/playwright/

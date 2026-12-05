@@ -33,12 +33,14 @@ class AlipayWeb
         $this->publicKey = $this->readKey($config['public_key'], false);
     }
 
-    public function pagePay(array $business, string $notifyUrl, string $returnUrl): string
+    public function pagePay(array $business, string $notifyUrl, string $returnUrl = ''): string
     {
-        $params = $this->parameters('alipay.trade.page.pay', $business, [
-            'notify_url' => $notifyUrl,
-            'return_url' => $returnUrl
-        ]);
+        $extra = ['notify_url' => $notifyUrl];
+        // Embedded QR stays in the modal; order completion comes from the signed callback.
+        if ($returnUrl !== '') {
+            $extra['return_url'] = $returnUrl;
+        }
+        $params = $this->parameters('alipay.trade.page.pay', $business, $extra);
         return $this->gateway . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }
 

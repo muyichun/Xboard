@@ -19,6 +19,7 @@ const labels: Row = {
     app_name: "站点名称",
     app_description: "站点描述",
     app_url: "站点网址",
+    nav_url: "导航网站",
     subscribe_url: "订阅域名",
     try_out_plan_id: "注册试用套餐",
     try_out_hour: "试用时长（小时）",
