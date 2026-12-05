@@ -50,6 +50,15 @@ class SystemController extends Controller
 
     public function getQueueStats()
     {
+        $metrics = app(MetricsRepository::class);
+        // Read the actual latest snapshot. Horizon's maximum helpers use an invalid
+        // Redis range once more than two snapshots exist, returning an arbitrary queue.
+        $queues = collect($metrics->measuredQueues())->mapWithKeys(function ($queue) use ($metrics) {
+            $latest = collect($metrics->snapshotsForQueue($queue))->last();
+            return [$queue => $latest];
+        })->filter(fn ($snapshot) => $snapshot && is_numeric($snapshot->throughput)
+            && (float) $snapshot->throughput > 0);
+
         $data = [
             'failedJobs' => app(JobRepository::class)->countRecentlyFailed(),
             'jobsPerMinute' => app(MetricsRepository::class)->jobsProcessedPerMinute(),
@@ -59,8 +68,9 @@ class SystemController extends Controller
                 'recentJobs' => config('horizon.trim.recent'),
             ],
             'processes' => $this->totalProcessCount(),
-            'queueWithMaxRuntime' => app(MetricsRepository::class)->queueWithMaximumRuntime(),
-            'queueWithMaxThroughput' => app(MetricsRepository::class)->queueWithMaximumThroughput(),
+            'queueWithMaxRuntime' => $queues->filter(fn ($snapshot) => is_numeric($snapshot->runtime))
+                ->sortByDesc('runtime', SORT_NUMERIC)->keys()->first(),
+            'queueWithMaxThroughput' => $queues->sortByDesc('throughput', SORT_NUMERIC)->keys()->first(),
             'recentJobs' => app(JobRepository::class)->countRecent(),
             'status' => $this->getHorizonStatus(),
             'wait' => collect(app(WaitTimeCalculator::class)->calculate())->take(1),
