@@ -48,13 +48,13 @@ class ClientController extends Controller
         if (!$userService->isAvailable($user)) {
             HookManager::call('client.subscribe.unavailable');
             if (!$user->banned && $user->expired_at > 0 && $user->expired_at <= time()) {
-                return $this->noticeSubscription($request, $user, '套餐已到期，请前往官网续费');
+                return $this->noticeSubscription($request, $user);
             }
             return response('', 403, ['Content-Type' => 'text/plain']);
         }
 
         if ($user->getRemainingTraffic() === 0) {
-            return $this->noticeSubscription($request, $user, '流量已用尽，请购买重置包或等待流量重置');
+            return $this->noticeSubscription($request, $user);
         }
 
         return $this->doSubscribe($request, $user);
@@ -82,10 +82,10 @@ class ClientController extends Controller
         return $this->renderSubscription($request, $user, $serversFiltered);
     }
 
-    private function noticeSubscription(Request $request, $user, string $message)
+    private function noticeSubscription(Request $request, $user)
     {
         $servers = [];
-        foreach ([$message, '官网导航：' . self::NAVIGATION_HOST, '恢复后请更新订阅'] as $index => $name) {
+        foreach (['官网：' . self::NAVIGATION_HOST, '请前往官网进行订阅', '恢复后请更新订阅'] as $index => $name) {
             $servers[] = [
                 // SIP008 客户端用 UUID 识别同一条提示。
                 'id' => sprintf('00000000-0000-4000-8000-%012d', $index + 1),
