@@ -165,7 +165,7 @@
     <span aria-hidden="true"></span>
     <p data-route-loader-label>正在进入用户中心…</p>
   </div>
-  <script src="/theme/{{$theme}}/assets/auth-app.js?v={{ urlencode($version) }}-ui16"></script>
+  <script src="/theme/{{$theme}}/assets/auth-app.js?v={{ urlencode($version) }}-ui17"></script>
   {!! $theme_config['custom_html'] ?? '' !!}
 </body>
 

@@ -1,6 +1,6 @@
 """Synthetic browser acceptance; use run-navigation-browser.sh on the dev host."""
 import asyncio, json, os
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 
@@ -57,8 +57,17 @@ async def main():
 
         await page.route('**/api/v1/user/order/**', api)
         # Never contact Alipay or create a real transaction in browser acceptance.
+        # Keep the browser's default body margin and an inline 300px image.
+        # The previous margin:0 fixture hid the real embedded-page overflow.
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="white"/>'
+        for x in range(10, 290, 10):
+            for y in range(10, 290, 10):
+                if (x * 7 + y * 3) % 40 < 20:
+                    svg += f'<rect x="{x}" y="{y}" width="10" height="10"/>'
+        svg += '</svg>'
+        fixture = '<html><body><img alt="Synthetic QR page" width="300" height="300" src="data:image/svg+xml,' + quote(svg) + '"></body></html>'
         await page.route('https://openapi-sandbox.dl.alipaydev.com/**', lambda route: route.fulfill(
-            content_type='text/html', body='<html><body style="margin:0"><div style="width:300px;height:300px;background:#eee">Synthetic QR page</div></body></html>'))
+            content_type='text/html', body=fixture))
         await page.goto(ORIGIN + '/#/login')
         form = page.locator('[data-auth-form="login"]')
         await form.locator('input[name=email]').fill('member@admin-test.invalid')
@@ -80,12 +89,40 @@ async def main():
         assert page.url == ORIGIN + '/#/order/NAV-QR-TEST'
         assert len(context.pages) == 2
         assert await frame.get_attribute('sandbox') == 'allow-scripts allow-forms allow-same-origin'
-        await expect(page.frame_locator('iframe[title="支付宝扫码支付"]').get_by_text('Synthetic QR page')).to_be_visible()
-        await page.screenshot(path=str(OUT / 'payment-desktop.png'))
+        await expect(page.frame_locator('iframe[title="支付宝扫码支付"]').get_by_alt_text('Synthetic QR page')).to_be_visible()
+        for width, height in [(1360, 900), (390, 844), (320, 568), (844, 390), (280, 568)]:
+            await page.set_viewport_size({'width': width, 'height': height})
+            await page.wait_for_timeout(150)
+            bounds = await frame.bounding_box()
+            assert bounds and bounds['x'] >= 0 and bounds['y'] >= 0
+            assert bounds['x'] + bounds['width'] <= width + 1
+            assert bounds['y'] + bounds['height'] <= height + 1
+            image = page.frame_locator('iframe[title="支付宝扫码支付"]').get_by_alt_text('Synthetic QR page')
+            # Check child coordinates inside its own viewport: Playwright's
+            # cross-frame bounding_box does not apply the iframe CSS scale.
+            metrics = await image.evaluate("""el => {
+                const rect = el.getBoundingClientRect();
+                return {width: document.documentElement.clientWidth,
+                    height: document.documentElement.clientHeight,
+                    scrollWidth: document.documentElement.scrollWidth,
+                    scrollHeight: document.documentElement.scrollHeight,
+                    left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom};
+            }""")
+            assert 0 <= metrics['left'] < metrics['right'] <= metrics['width'], metrics
+            assert 0 <= metrics['top'] < metrics['bottom'] <= metrics['height'], metrics
+            assert metrics['scrollWidth'] <= metrics['width'], metrics
+            assert metrics['scrollHeight'] <= metrics['height'], metrics
+            container = await page.locator('div.pay-qrcode').bounding_box()
+            assert container and abs(bounds['width'] - container['width']) <= 1
+            assert abs(bounds['height'] - container['height']) <= 1
+            await page.mouse.move(bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2)
+            await page.mouse.wheel(150, 150)
+            assert await image.evaluate('el => window.scrollX === 0 && window.scrollY === 0')
+            dialog = await page.locator('[role="dialog"]').bounding_box()
+            assert dialog and dialog['x'] >= 0 and dialog['y'] >= 0
+            assert dialog['x'] + dialog['width'] <= width + 1 and dialog['y'] + dialog['height'] <= height + 1
+            await page.screenshot(path=str(OUT / f'payment-{width}x{height}.png'))
         await page.set_viewport_size({'width': 390, 'height': 844})
-        bounds = await frame.bounding_box()
-        assert bounds and bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= 390
-        await page.screenshot(path=str(OUT / 'payment-mobile.png'))
         await page.keyboard.press('Escape')
         await expect(frame).to_have_count(0)
         await pay.click()
@@ -93,7 +130,7 @@ async def main():
         status = 3
         await expect(frame).to_have_count(0, timeout=10000)
         await expect(page.get_by_text('已完成', exact=True).first).to_be_visible()
-        print('PASS Vibe QR modal, mobile fit, no redirect, close/reopen and completion polling', flush=True)
+        print('PASS Vibe QR full image, no scrolling at five viewport sizes, no redirect, close/reopen and completion polling', flush=True)
 
         status = 0
         mode = 'f2f'

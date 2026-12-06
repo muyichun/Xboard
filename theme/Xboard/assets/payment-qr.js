@@ -13,3 +13,27 @@ export function isEmbeddedAlipayQr(value) {
     return false;
   }
 }
+
+// Alipay renders a fixed 300px QR, plus the embedded document's margins.
+// Give that cross-origin page a full viewport, then scale the whole viewport.
+// Resizing the iframe alone would crop its contents on narrow screens.
+const embeddedQrViewport = 320;
+const qrObservers = new WeakMap();
+
+export function mountEmbeddedAlipayQr(vnode) {
+  const container = vnode.el;
+  const frame = container.querySelector('iframe');
+  const fit = () => {
+    const size = Math.min(container.clientWidth, container.clientHeight);
+    frame.style.transform = `scale(${size / embeddedQrViewport})`;
+  };
+  const observer = new ResizeObserver(fit);
+  qrObservers.set(container, observer);
+  observer.observe(container);
+  fit();
+}
+
+export function unmountEmbeddedAlipayQr(vnode) {
+  qrObservers.get(vnode.el)?.disconnect();
+  qrObservers.delete(vnode.el);
+}
