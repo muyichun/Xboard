@@ -57,6 +57,16 @@ export function OptionInput({
             : []),
     ];
     const picker = useRef<HTMLDetailsElement>(null);
+    useEffect(() => {
+        if (!collapsed || field.kind !== "multi") return;
+        const closeOutside = (e: PointerEvent) => {
+            const details = picker.current;
+            if (details?.open && e.target instanceof Node && !details.contains(e.target))
+                details.open = false;
+        };
+        document.addEventListener("pointerdown", closeOutside, true);
+        return () => document.removeEventListener("pointerdown", closeOutside, true);
+    }, [collapsed, field.kind]);
     if (field.kind === "multi") {
         value = Array.isArray(value)
             ? value
@@ -99,7 +109,11 @@ export function OptionInput({
                 className="multi-picker"
                 ref={picker}
                 onBlur={(e) => {
-                    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+                    const next = e.relatedTarget;
+                    // Clicking label text can briefly focus the enclosing dialog.
+                    // Keep the label laid out until its native checkbox click completes.
+                    if (next instanceof Node && !e.currentTarget.contains(next) &&
+                        !next.contains(e.currentTarget))
                         e.currentTarget.open = false;
                 }}
                 onKeyDown={(e) => {

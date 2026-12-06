@@ -1702,6 +1702,25 @@ async def legacy_controls(d):
         await ctx.close()
 
 
+async def click_option_text(checkbox):
+    label = checkbox.locator("..")
+    point = await label.evaluate("""el => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walk.nextNode())) {
+            if (!node.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const text = range.getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return {x: text.x - box.x + text.width / 2,
+                    y: text.y - box.y + text.height / 2};
+        }
+        throw new Error("Option text not found");
+    }""")
+    await label.click(position=point)
+
+
 @scenario
 async def node_groups(d):
     # Exercise production-shaped settings without real node addresses or keys.
@@ -1774,13 +1793,34 @@ async def node_groups(d):
         small_box = picker.get_by_role("checkbox", name=small["name"], exact=True)
         keep_box = picker.get_by_role("checkbox", name=keep["name"], exact=True)
         await expect(small_box).to_be_checked()
-        await small_box.uncheck()
+        # Start with the text, before the checkbox itself has ever received focus.
+        await click_option_text(small_box)
         await expect(d.dialog).to_be_visible()
         await expect(small_box).not_to_be_checked()
         await expect(keep_box).to_be_checked()
-        await keep_box.uncheck()
+        await click_option_text(keep_box)
         await expect(picker.locator("summary")).to_have_text("请选择")
-        await keep_box.check()
+        await click_option_text(keep_box)
+        await small_box.check()
+        await small_box.uncheck()
+        await small_box.focus()
+        await small_box.press("Space")
+        await expect(small_box).to_be_checked()
+        await small_box.press("Space")
+        await expect(small_box).not_to_be_checked()
+        await small_box.press("Escape")
+        await expect(picker.locator("details")).not_to_have_attribute("open", "")
+        await expect(picker.locator("summary")).to_be_focused()
+        await picker.locator("summary").press("Enter")
+        await expect(small_box).to_be_visible()
+        # Clicking outside on non-focusable text still dismisses the picker.
+        await d.dialog.get_by_role("heading", name="编辑节点", exact=True).click()
+        await expect(picker.locator("details")).not_to_have_attribute("open", "")
+        await picker.locator("summary").click()
+        last_box = picker.get_by_role("checkbox").last
+        await last_box.focus()
+        await last_box.press("Tab")
+        await expect(picker.locator("details")).not_to_have_attribute("open", "")
         await d.click("取消", d.dialog)
         nodes = records(await d.api("server/manage/getNodes"))
         record = next(r for r in nodes if r["name"] == name)
@@ -1789,7 +1829,7 @@ async def node_groups(d):
         }, "Cancel changed bindings"
         await d.row(name).get_by_role("button", name=name, exact=True).click()
         await picker.locator("summary").click()
-        await small_box.uncheck()
+        await click_option_text(small_box)
         await d.save("server/manage/save")
         nodes = records(await d.api("server/manage/getNodes"))
         record = next(r for r in nodes if r["name"] == name)
