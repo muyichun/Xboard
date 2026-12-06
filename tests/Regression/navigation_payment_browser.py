@@ -57,15 +57,15 @@ async def main():
 
         await page.route('**/api/v1/user/order/**', api)
         # Never contact Alipay or create a real transaction in browser acceptance.
-        # Keep the browser's default body margin and an inline 300px image.
-        # The previous margin:0 fixture hid the real embedded-page overflow.
+        # Match the reported Alipay mode-4 page: a 300px inline image at
+        # the document origin. Extra iframe space must not bias its center.
         svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="white"/>'
-        for x in range(10, 290, 10):
-            for y in range(10, 290, 10):
+        for x in range(0, 300, 10):
+            for y in range(0, 300, 10):
                 if (x * 7 + y * 3) % 40 < 20:
                     svg += f'<rect x="{x}" y="{y}" width="10" height="10"/>'
         svg += '</svg>'
-        fixture = '<html><body><img alt="Synthetic QR page" width="300" height="300" src="data:image/svg+xml,' + quote(svg) + '"></body></html>'
+        fixture = '<html><body style="margin:0"><img alt="Synthetic QR page" width="300" height="300" src="data:image/svg+xml,' + quote(svg) + '"></body></html>'
         await page.route('https://openapi-sandbox.dl.alipaydev.com/**', lambda route: route.fulfill(
             content_type='text/html', body=fixture))
         await page.goto(ORIGIN + '/#/login')
@@ -111,10 +111,19 @@ async def main():
             assert 0 <= metrics['left'] < metrics['right'] <= metrics['width'], metrics
             assert 0 <= metrics['top'] < metrics['bottom'] <= metrics['height'], metrics
             assert metrics['scrollWidth'] <= metrics['width'], metrics
-            assert metrics['scrollHeight'] <= metrics['height'], metrics
+            # An inline image may add a text baseline below its square.
+            # It must not reintroduce iframe scrollbars or shift the QR.
+            assert await frame.get_attribute('scrolling') == 'no'
             container = await page.locator('div.pay-qrcode').bounding_box()
-            assert container and abs(bounds['width'] - container['width']) <= 1
-            assert abs(bounds['height'] - container['height']) <= 1
+            assert container
+            scale_x = bounds['width'] / metrics['width']
+            scale_y = bounds['height'] / metrics['height']
+            margins = [bounds['x'] + metrics['left'] * scale_x - container['x'],
+                container['x'] + container['width'] - bounds['x'] - metrics['right'] * scale_x,
+                bounds['y'] + metrics['top'] * scale_y - container['y'],
+                container['y'] + container['height'] - bounds['y'] - metrics['bottom'] * scale_y]
+            assert min(margins) >= 6 and max(margins) - min(margins) <= 1, margins
+            print(f'PASS centered QR {width}x{height}: margins {[round(x, 2) for x in margins]}', flush=True)
             await page.mouse.move(bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2)
             await page.mouse.wheel(150, 150)
             assert await image.evaluate('el => window.scrollX === 0 && window.scrollY === 0')

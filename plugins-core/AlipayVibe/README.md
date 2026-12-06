@@ -47,7 +47,7 @@ php artisan alipay-vibe:query 订单号 --sync
 php tests/Standalone/alipay-vibe.php
 ```
 
-用户主题的 Vue 源码不在本仓库中；针对现有 `umi.js` 的最小修改记录在 `tools/patch-theme-payment.py`，重复执行不会重复打补丁，上游结构变化会停止并要求人工审查。内嵌地址只接受支付宝正式/沙箱网关的指定二维码模式；iframe 禁止顶层导航和弹出新窗口。二维码页面使用 320px 固定视口容纳 300px 二维码及页面边距，再按弹窗可用宽高等比缩放；展示区域禁止滚动，避免窄屏或横屏时裁掉二维码。关闭弹窗时释放尺寸观察器。
+用户主题的 Vue 源码不在本仓库中；针对现有 `umi.js` 的最小修改记录在 `tools/patch-theme-payment.py`，重复执行不会重复打补丁，上游结构变化会停止并要求人工审查。内嵌地址只接受支付宝正式/沙箱网关的指定二维码模式；iframe 禁止顶层导航和弹出新窗口。二维码页面按 300px 二维码的实际尺寸设置视口，以二维码中心对齐弹窗中心，并在外侧四边各预留等比例的 10px 白边，再按弹窗可用宽高等比缩放；展示区域禁止滚动，避免窄屏或横屏时裁掉二维码。关闭弹窗时释放尺寸观察器。
 
 浏览器回归：`bash tests/Regression/run-navigation-browser.sh`（需先构建后台产物，并准备 Python Playwright 与 Chromium）。此测试使用独立 SQLite/Redis、模拟支付宝页面，覆盖配置保存、桌面/手机弹窗、关闭重开、支付完成轮询和 F2F 二维码兼容。
 
